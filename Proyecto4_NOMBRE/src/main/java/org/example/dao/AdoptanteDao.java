@@ -8,15 +8,14 @@ import org.example.modelos.Adoptante;
 import java.util.List;
 import java.util.regex.Pattern;
 
+/** Gestiona adoptantes y protege las referencias que mantienen sus adopciones. */
 public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
 
-    // CONSTRUCTOR
     public AdoptanteDao(MongoDatabase db) {
 
         super(db, "adoptantes");
     }
 
-    // CONVERTIR DOCUMENTO EN ADOPTANTE
     @Override
     protected Adoptante convertir(Document documento) {
 
@@ -30,13 +29,11 @@ public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
         return adoptante;
     }
 
-    // PREPARAR LOS DATOS DEL ADOPTANTE
     private Document prepararDatos(Adoptante adoptante) {
 
         return new Document("nombre", adoptante.getNombre()).append("apellidos", adoptante.getApellidos()).append("telefono", adoptante.getTelefono()).append("direccion", adoptante.getDireccion()).append("email", adoptante.getEmail()).append("fechaRegistro", adoptante.getFechaRegistro());
     }
 
-    // AÑADIR ADOPTANTE
     @Override
     public Adoptante create(Adoptante adoptante) {
 
@@ -50,20 +47,23 @@ public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
         return adoptante;
     }
 
-    // BUSCAR POR DNI
     @Override
     public Adoptante find(String dni) {
 
         return buscarUno(dni);
     }
 
-    // MODIFICAR ADOPTANTE
     @Override
     public Adoptante update(Adoptante adoptante) {
 
         // Validamos los datos antes de modificarlos.
         adoptante.validar();
 
+        Document filtro = new Document("dniAdoptante", adoptante.getDni())
+                .append("fechaSolicitud", new Document("$lt", adoptante.getFechaRegistro()));
+        if (db.getCollection("adopciones").find(filtro).first() != null) {
+            throw new IllegalArgumentException("La fecha de registro no puede ser posterior a una solicitud de adopción");
+        }
         Document cambios = new Document("$set", prepararDatos(adoptante));
 
         actualizar(adoptante.getDni(), cambios);
@@ -71,7 +71,6 @@ public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
         return find(adoptante.getDni());
     }
 
-    // ELIMINAR ADOPTANTE
     @Override
     public void delete(String dni) {
 
@@ -86,14 +85,12 @@ public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
         eliminar(dni);
     }
 
-    // MOSTRAR TODOS LOS ADOPTANTES
     @Override
     public List<Adoptante> listar() {
 
         return buscar(new Document());
     }
 
-    // AÑADIR PREFERENCIA
     @Override
     public void anadirPreferencia(String dni, String preferencia) {
 
@@ -102,12 +99,21 @@ public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
             throw new IllegalArgumentException("La preferencia no puede estar vacia");
         }
 
+        Adoptante adoptante = find(dni);
+        if (adoptante == null) {
+            throw new IllegalArgumentException("El adoptante no existe");
+        }
+        // La comparación no distingue mayúsculas; se evita añadir variantes del mismo texto.
+        for (String existente : adoptante.getPreferencias()) {
+            if (preferencia.trim().equalsIgnoreCase(existente)) {
+                return; // Ya existe: no duplicamos la preferencia.
+            }
+        }
         Document cambios = new Document("$addToSet", new Document("preferencias", preferencia.trim()));
 
         actualizar(dni, cambios);
     }
 
-    // ELIMINAR PREFERENCIA
     @Override
     public void eliminarPreferencia(String dni, String preferencia) {
 
@@ -121,7 +127,6 @@ public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
         actualizar(dni, cambios);
     }
 
-    // BUSCAR POR NOMBRE
     @Override
     public List<Adoptante> buscarPorNombre(String nombre) {
 
@@ -130,7 +135,6 @@ public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
         return buscar(filtro);
     }
 
-    // BUSCAR POR APELLIDOS
     @Override
     public List<Adoptante> buscarPorApellidos(String apellidos) {
 
@@ -139,10 +143,9 @@ public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
         return buscar(filtro);
     }
 
-    // BUSCAR POR PREFERENCIA
     @Override
     public List<Adoptante> buscarPorPreferencia(String preferencia) {
 
-        return buscar(new Document("preferencias", preferencia));
+        return buscar(new Document("preferencias", new Document("$regex", "^" + Pattern.quote(preferencia.trim()) + "$").append("$options", "i")));
     }
 }

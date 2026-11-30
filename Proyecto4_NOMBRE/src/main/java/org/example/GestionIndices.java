@@ -26,6 +26,7 @@ public class GestionIndices {
         adopciones.createIndex(new Document("idAnimal", 1));
         adopciones.createIndex(new Document("dniAdoptante", 1));
         adopciones.createIndex(new Document("fechaSolicitud", 1));
+        adopciones.createIndex(new Document("fechaResolucion", 1));
         adopciones.createIndex(new Document("estado", 1));
     }
 }

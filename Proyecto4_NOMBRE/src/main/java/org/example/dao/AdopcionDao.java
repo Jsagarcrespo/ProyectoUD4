@@ -5,22 +5,27 @@ import org.bson.Document;
 import org.example.Idao.IAdopcionDao;
 import org.example.modelos.Adopcion;
 import org.example.modelos.Animal;
+import org.example.modelos.Adoptante;
 
 import java.util.Date;
+import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Gestiona las solicitudes y mantiene sincronizado el estado del animal cuando
+ * una adopción se aprueba, cambia o se elimina.
+ */
 public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
 
-    // CONSTRUCTOR
     public AdopcionDao(MongoDatabase db) {
 
         super(db, "adopciones");
     }
 
-    // CONVERTIR DOCUMENTO EN ADOPCION
     @Override
     protected Adopcion convertir(Document documento) {
 
+        // El seguimiento está guardado como una lista de documentos dentro de la adopción.
         Adopcion adopcion = new Adopcion(documento.getInteger("_id"), documento.getInteger("idAnimal"), documento.getString("dniAdoptante"), documento.getDate("fechaSolicitud"), documento.getDate("fechaResolucion"), documento.getString("estado"), documento.getString("observaciones"));
 
         if (documento.get("seguimiento") != null) {
@@ -31,13 +36,12 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
         return adopcion;
     }
 
-    // PREPARAR LOS DATOS DE LA ADOPCION
     private Document prepararDatos(Adopcion adopcion) {
 
         return new Document("idAnimal", adopcion.getIdAnimal()).append("dniAdoptante", adopcion.getDniAdoptante()).append("fechaSolicitud", adopcion.getFechaSolicitud()).append("fechaResolucion", adopcion.getFechaResolucion()).append("estado", adopcion.getEstado()).append("observaciones", adopcion.getObservaciones());
     }
 
-    // COMPROBAR LAS REFERENCIAS
+    // Evita guardar solicitudes que apunten a entidades inexistentes o fechas incoherentes.
     private void comprobarReferencias(Adopcion adopcion) {
 
         AnimalDao animalDao = new AnimalDao(db);
@@ -50,25 +54,40 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
             throw new IllegalArgumentException("El animal no existe");
         }
 
-        if (adoptanteDao.find(adopcion.getDniAdoptante()) == null) {
+        Adoptante adoptante = adoptanteDao.find(adopcion.getDniAdoptante());
+        if (adoptante == null) {
 
             throw new IllegalArgumentException("El adoptante no existe");
         }
 
+        if (animal.getFechaIngreso() == null || adoptante.getFechaRegistro() == null) {
+            throw new IllegalArgumentException("El animal o adoptante no tiene una fecha registrada válida");
+        }
         if (adopcion.getFechaSolicitud().before(animal.getFechaIngreso())) {
 
             throw new IllegalArgumentException("La solicitud no puede ser anterior al ingreso del animal");
         }
+        if (adopcion.getFechaSolicitud().before(adoptante.getFechaRegistro())) {
+            throw new IllegalArgumentException("La solicitud no puede ser anterior al registro del adoptante");
+        }
     }
 
+    @Override
     public List<Adopcion> buscarPorAdoptanteYFecha(String dni, Date desde, Date hasta) {
 
-        Document filtro = new Document("dniAdoptante", dni).append("fechaSolicitud", new Document("$gte", desde).append("$lte", hasta));
+        if (desde == null || hasta == null || desde.after(hasta)) {
+            throw new IllegalArgumentException("Intervalo de fechas incorrecto");
+        }
+        // Solicitudes o resoluciones en el periodo, sin duplicar adopciones.
+        Document intervalo = new Document("$gte", desde).append("$lte", hasta);
+        List<Document> fechas = new ArrayList<>();
+        fechas.add(new Document("fechaSolicitud", intervalo));
+        fechas.add(new Document("fechaResolucion", intervalo));
+        Document filtro = new Document("dniAdoptante", dni).append("$or", fechas);
 
         return buscar(filtro);
     }
 
-    // COMPROBAR SI EXISTE OTRA ADOPCION APROBADA
     private void comprobarAprobacion(Adopcion adopcion) {
 
         if ("aprobada".equals(adopcion.getEstado())) {
@@ -83,7 +102,7 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
         }
     }
 
-    // ACTUALIZAR EL ESTADO DEL ANIMAL
+    // Reconcilia el estado del animal con las adopciones aprobadas que aún existen.
     private void actualizarEstadoAnimal(int idAnimal) {
 
         Document filtro = new Document("idAnimal", idAnimal).append("estado", "aprobada");
@@ -103,7 +122,6 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
         }
     }
 
-    // AÑADIR ADOPCION
     @Override
     public Adopcion create(Adopcion adopcion) {
 
@@ -119,6 +137,9 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
             throw new IllegalArgumentException("La adopcion no esta aprobada");
         }
 
+        for (Document registro : adopcion.getSeguimiento()) {
+            comprobarFechaSeguimiento(adopcion, registro);
+        }
         Document documento = prepararDatos(adopcion).append("_id", adopcion.getId()).append("seguimiento", adopcion.getSeguimiento());
 
         insertar(documento);
@@ -132,14 +153,12 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
         return adopcion;
     }
 
-    // BUSCAR POR ID
     @Override
     public Adopcion find(int id) {
 
         return buscarUno(id);
     }
 
-    // MODIFICAR ADOPCION
     @Override
     public Adopcion update(Adopcion adopcion) {
 
@@ -169,12 +188,18 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
             }
         }
 
+        // El seguimiento guardado no puede ser anterior a la resolución.
+        for (Document registro : anterior.getSeguimiento()) {
+            comprobarFechaSeguimiento(adopcion, registro);
+        }
+
         Document cambios = new Document("$set", prepararDatos(adopcion));
 
         actualizar(adopcion.getId(), cambios);
 
         // Comprobamos si el animal anterior debe cambiar de estado.
-        if ("aprobada".equals(anterior.getEstado())) {
+        if ("aprobada".equals(anterior.getEstado()) &&
+                (!"aprobada".equals(adopcion.getEstado()) || anterior.getIdAnimal() != adopcion.getIdAnimal())) {
 
             actualizarEstadoAnimal(anterior.getIdAnimal());
         }
@@ -188,7 +213,6 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
         return find(adopcion.getId());
     }
 
-    // ELIMINAR ADOPCION
     @Override
     public void delete(int id) {
 
@@ -208,14 +232,12 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
         }
     }
 
-    // MOSTRAR TODAS LAS ADOPCIONES
     @Override
     public List<Adopcion> listar() {
 
         return buscar(new Document());
     }
 
-    // AÑADIR SEGUIMIENTO
     @Override
     public void anadirSeguimiento(int id, Document registro) {
 
@@ -237,12 +259,26 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
             throw new IllegalArgumentException("La adopcion no esta aprobada");
         }
 
+        comprobarFechaSeguimiento(adopcion, registro);
         Document cambios = new Document("$push", new Document("seguimiento", registro));
 
         actualizar(id, cambios);
     }
 
-    // CONSULTAR SEGUIMIENTO
+    // El seguimiento solo es válido desde la resolución y no puede estar fechado en el futuro.
+    private void comprobarFechaSeguimiento(Adopcion adopcion, Document registro) {
+        if (registro == null || !(registro.get("fecha") instanceof Date)) {
+            throw new IllegalArgumentException("El seguimiento debe tener una fecha válida");
+        }
+        Date fecha = registro.getDate("fecha");
+        if (adopcion.getFechaResolucion() == null || fecha.before(adopcion.getFechaResolucion())) {
+            throw new IllegalArgumentException("El seguimiento no puede ser anterior a la resolución");
+        }
+        if (fecha.after(new Date())) {
+            throw new IllegalArgumentException("La fecha del seguimiento no puede ser futura");
+        }
+    }
+
     @Override
     public List<Document> consultarSeguimiento(int id) {
 
@@ -256,21 +292,18 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
         return adopcion.getSeguimiento();
     }
 
-    // BUSCAR POR ANIMAL
     @Override
     public List<Adopcion> buscarPorAnimal(int idAnimal) {
 
         return buscar(new Document("idAnimal", idAnimal));
     }
 
-    // BUSCAR POR ADOPTANTE
     @Override
     public List<Adopcion> buscarPorAdoptante(String dni) {
 
         return buscar(new Document("dniAdoptante", dni));
     }
 
-    // BUSCAR ENTRE DOS FECHAS
     @Override
     public List<Adopcion> buscarPorFecha(Date desde, Date hasta) {
 
@@ -284,7 +317,6 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
         return buscar(filtro);
     }
 
-    // BUSCAR POR ESTADO
     @Override
     public List<Adopcion> buscarPorEstado(String estado) {
 

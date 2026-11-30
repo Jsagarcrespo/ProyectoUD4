@@ -1,25 +1,115 @@
 <Animales>
   <Animal>
     <id>1</id>
-    <nombre>Michi</nombre>
-    <especie>Gato</especie>
-    <raza>Miau</raza>
+    <nombre>Luna</nombre>
+    <especie>Perro</especie>
+    <raza>Mestizo</raza>
     <edad>2</edad>
-    <sexo>M</sexo>
-    <descripcion>Gato Miau</descripcion>
-    <fechaIngreso>2024-06-21 22:00:00.0 UTC</fechaIngreso>
-    <estado>disponible</estado>
+    <sexo>Hembra</sexo>
+    <descripcion>Tranquila y cariñosa</descripcion>
+    <fechaIngreso>2025-09-30 22:00:00.0 UTC</fechaIngreso>
+    <estado>adoptado</estado>
     <historialMedico>
       <org.bson.Document>
         <entry>
           <string>fecha</string>
-          <date>2026-11-17 18:50:30.89 UTC</date>
+          <date>2025-10-01 22:00:00.0 UTC</date>
         </entry>
         <entry>
           <string>descripcion</string>
-          <string>Malito</string>
+          <string>Revisión general</string>
+        </entry>
+      </org.bson.Document>
+      <org.bson.Document>
+        <entry>
+          <string>fecha</string>
+          <date>2025-10-04 22:00:00.0 UTC</date>
+        </entry>
+        <entry>
+          <string>descripcion</string>
+          <string>Vacunación y desparasitación</string>
         </entry>
       </org.bson.Document>
     </historialMedico>
+  </Animal>
+  <Animal>
+    <id>2</id>
+    <nombre>Rocky</nombre>
+    <especie>PERRO</especie>
+    <raza>Mestizo</raza>
+    <edad>3</edad>
+    <sexo>Macho</sexo>
+    <descripcion>Sociable y juguetón</descripcion>
+    <fechaIngreso>2025-09-30 22:00:00.0 UTC</fechaIngreso>
+    <estado>adoptado</estado>
+    <historialMedico>
+      <org.bson.Document>
+        <entry>
+          <string>fecha</string>
+          <date>2025-10-02 22:00:00.0 UTC</date>
+        </entry>
+        <entry>
+          <string>descripcion</string>
+          <string>Vacunación</string>
+        </entry>
+      </org.bson.Document>
+    </historialMedico>
+  </Animal>
+  <Animal>
+    <id>3</id>
+    <nombre>Nube</nombre>
+    <especie>Gato</especie>
+    <raza>Europeo</raza>
+    <edad>1</edad>
+    <sexo>Hembra</sexo>
+    <descripcion>En recuperación</descripcion>
+    <fechaIngreso>2025-08-31 22:00:00.0 UTC</fechaIngreso>
+    <estado>en tratamiento</estado>
+    <historialMedico>
+      <org.bson.Document>
+        <entry>
+          <string>fecha</string>
+          <date>2025-09-01 22:00:00.0 UTC</date>
+        </entry>
+        <entry>
+          <string>descripcion</string>
+          <string>Revisión veterinaria</string>
+        </entry>
+      </org.bson.Document>
+      <org.bson.Document>
+        <entry>
+          <string>fecha</string>
+          <date>2025-10-14 22:00:00.0 UTC</date>
+        </entry>
+        <entry>
+          <string>descripcion</string>
+          <string>Control de recuperación</string>
+        </entry>
+      </org.bson.Document>
+    </historialMedico>
+  </Animal>
+  <Animal>
+    <id>4</id>
+    <nombre>Toby</nombre>
+    <especie>Perro</especie>
+    <raza>Labrador</raza>
+    <edad>4</edad>
+    <sexo>Macho</sexo>
+    <descripcion>Activo y obediente</descripcion>
+    <fechaIngreso>2025-09-14 22:00:00.0 UTC</fechaIngreso>
+    <estado>disponible</estado>
+    <historialMedico/>
+  </Animal>
+  <Animal>
+    <id>5</id>
+    <nombre>Mia</nombre>
+    <especie>Gato</especie>
+    <raza>Siamés</raza>
+    <edad>2</edad>
+    <sexo>Hembra</sexo>
+    <descripcion>Reservada para una futura solicitud</descripcion>
+    <fechaIngreso>2025-09-19 22:00:00.0 UTC</fechaIngreso>
+    <estado>reservado</estado>
+    <historialMedico/>
   </Animal>
 </Animales>

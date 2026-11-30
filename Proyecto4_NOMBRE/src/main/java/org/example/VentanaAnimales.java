@@ -1,6 +1,7 @@
 package org.example;
 
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.MongoException;
 import org.bson.Document;
 import org.example.dao.AnimalDao;
 import org.example.modelos.Animal;
@@ -11,7 +12,10 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.text.SimpleDateFormat;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -24,7 +28,7 @@ public class VentanaAnimales extends JFrame {
     private JTextField especieField;
     private JTextField razaField;
     private JTextField edadField;
-    private JTextField sexoField;
+    private JComboBox<String> sexoComboBox;
     private JTextArea descripcionField;
     private JTextField fechaIngresoField;
     private JComboBox<String> estadoComboBox;
@@ -46,6 +50,10 @@ public class VentanaAnimales extends JFrame {
     private AnimalDao animalDao;
     // Guarda los registros en el mismo orden que el listado.
     private List<Animal> registrosMostrados = new ArrayList<>();
+    private String criterioActivo;
+    private String valorActivo;
+    private boolean primeraActivacion = true;
+    private boolean actualizando = false;
 
     private SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
 
@@ -61,6 +69,10 @@ public class VentanaAnimales extends JFrame {
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
         formato.setLenient(false);
+
+        // Sexo del animal.
+        sexoComboBox.addItem("Macho");
+        sexoComboBox.addItem("Hembra");
 
         // Posibles estados de los animales.
         estadoComboBox.addItem("disponible");
@@ -80,6 +92,17 @@ public class VentanaAnimales extends JFrame {
         lista.setLineWrap(false);
 
         listar();
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowActivated(WindowEvent e) {
+                if (primeraActivacion) {
+                    primeraActivacion = false;
+                } else if (e.getOppositeWindow() == null || e.getOppositeWindow().getOwner() != VentanaAnimales.this) {
+                    actualizarListado();
+                }
+            }
+        });
 
         anadirButton.addActionListener(new ActionListener() {
 
@@ -188,11 +211,7 @@ public class VentanaAnimales extends JFrame {
                 fecha = formato.format(animal.getFechaIngreso());
             }
 
-            String texto = "ID: " + animal.getId() + " | Nombre: " + animal.getNombre()
-                    + " | Especie: " + animal.getEspecie() + " | Raza: " + animal.getRaza()
-                    + " | Edad: " + animal.getEdad() + " | Sexo: " + animal.getSexo()
-                    + " | Descripción: " + animal.getDescripcion()
-                    + " | Ingreso: " + fecha + " | Estado: " + animal.getEstado();
+            String texto = "ID: " + animal.getId() + " | Nombre: " + animal.getNombre() + " | Especie: " + animal.getEspecie() + " | Raza: " + animal.getRaza() + " | Edad: " + animal.getEdad() + " | Sexo: " + animal.getSexo() + " | Descripción: " + animal.getDescripcion() + " | Ingreso: " + fecha + " | Estado: " + animal.getEstado();
 
             // Un registro ocupa una sola línea, aunque tenga saltos de línea.
             lista.append(texto.replace('\r', ' ').replace('\n', ' ') + "\n");
@@ -202,48 +221,58 @@ public class VentanaAnimales extends JFrame {
 
     // LISTAR TODOS LOS ANIMALES
     private void listar() {
-
-        // Una nueva consulta invalida la seleccion anterior.
-        // Limpiar no borra los campos del buscador.
+        criterioActivo = null;
         limpiar();
-
         try {
-
             mostrarAnimales(animalDao.listar());
-
+            setTitle("Gestión de animales");
         } catch (Exception e) {
-
+            mostrarAnimales(new ArrayList<>());
             mostrarError(e);
         }
     }
 
+    // Refrescar al regresar desde otra ventana, sin borrar datos que se estén editando.
+    private void actualizarListado() {
+        if (actualizando) {
+            return;
+        }
+        actualizando = true;
+        try {
+            if (criterioActivo == null) {
+                mostrarAnimales(animalDao.listar());
+            } else {
+                mostrarAnimales(consultar(criterioActivo, valorActivo));
+            }
+            setTitle("Gestión de animales");
+            // Si el registro seleccionado ha sido eliminado, no conservar su ID.
+            if (!idField.isEditable() && animalDao.find(Integer.parseInt(idField.getText().trim())) == null) {
+                limpiar();
+                setTitle("Gestión de animales - El registro seleccionado ya no existe");
+            }
+        } catch (Exception e) {
+            mostrarAnimales(new ArrayList<>());
+            // Sin popup automático: evita un bucle de ventanas al recuperar el foco.
+            setTitle("Gestión de animales - Error al actualizar el listado");
+        } finally {
+            actualizando = false;
+        }
+    }
+
     // RECOGER LOS DATOS INTRODUCIDOS
-    private Animal recogerDatos() throws Exception {
-
-        if (idField.getText().trim().isEmpty() || nombreField.getText().trim().isEmpty() || especieField.getText().trim().isEmpty() || razaField.getText().trim().isEmpty() || edadField.getText().trim().isEmpty() || sexoField.getText().trim().isEmpty() || fechaIngresoField.getText().trim().isEmpty()) {
-
-            throw new IllegalArgumentException("Rellena todos los campos obligatorios");
-        }
-
+    private Animal recogerDatos() throws ParseException {
         int id = Integer.parseInt(idField.getText().trim());
-
         int edad = Integer.parseInt(edadField.getText().trim());
-
-        if (id <= 0 || edad < 0) {
-
-            throw new IllegalArgumentException("El ID o la edad no son válidos");
-        }
-
         String fechaTexto = fechaIngresoField.getText().trim();
-
         if (!fechaTexto.matches("\\d{2}/\\d{2}/\\d{4}")) {
-
-            throw new IllegalArgumentException("Introduce la fecha en formato dd/MM/yyyy");
+            throw new IllegalArgumentException("Introduce la fecha de ingreso en formato dd/MM/yyyy");
         }
-
         Date fechaIngreso = formato.parse(fechaTexto);
-
-        return new Animal(id, nombreField.getText().trim(), especieField.getText().trim(), razaField.getText().trim(), edad, sexoField.getText().trim(), descripcionField.getText().trim(), fechaIngreso, (String) estadoComboBox.getSelectedItem());
+        String sexo = (String) sexoComboBox.getSelectedItem();
+        if (sexo == null) {
+            throw new IllegalArgumentException("Selecciona el sexo del animal");
+        }
+        return new Animal(id, nombreField.getText().trim(), especieField.getText().trim(), razaField.getText().trim(), edad, sexo, descripcionField.getText().trim(), fechaIngreso, (String) estadoComboBox.getSelectedItem());
     }
 
     // AÑADIR ANIMAL
@@ -257,7 +286,6 @@ public class VentanaAnimales extends JFrame {
 
             JOptionPane.showMessageDialog(this, "Animal añadido correctamente");
 
-            limpiar();
             listar();
 
         } catch (Exception e) {
@@ -272,11 +300,6 @@ public class VentanaAnimales extends JFrame {
         try {
 
             Animal animal = recogerDatos();
-
-            if (animalDao.find(animal.getId()) == null) {
-
-                throw new IllegalArgumentException("El animal no existe");
-            }
 
             animalDao.update(animal);
 
@@ -297,20 +320,18 @@ public class VentanaAnimales extends JFrame {
 
             int id = Integer.parseInt(idField.getText().trim());
 
-            if (animalDao.find(id) == null) {
-
+            Animal animal = animalDao.find(id);
+            if (animal == null) {
                 throw new IllegalArgumentException("El animal no existe");
             }
 
-            int respuesta = JOptionPane.showConfirmDialog(this, "¿Quieres eliminar este animal?", "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
+            int respuesta = JOptionPane.showConfirmDialog(this, "¿Quieres eliminar el animal " + animal.getNombre() + " (ID " + id + ")?\nSe eliminará también su historial médico.", "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
 
             if (respuesta == JOptionPane.YES_OPTION) {
 
                 animalDao.delete(id);
 
                 JOptionPane.showMessageDialog(this, "Animal eliminado correctamente");
-
-                limpiar();
 
                 listar();
             }
@@ -323,74 +344,86 @@ public class VentanaAnimales extends JFrame {
 
     // BUSCAR ANIMALES
     private void buscar() {
-
-        // Una nueva consulta invalida la seleccion anterior.
-        // Limpiar no borra los campos del buscador.
         limpiar();
-
         try {
-
             String criterio = (String) criterioComboBox.getSelectedItem();
-
             String valor = buscarField.getText().trim();
-
             if (valor.isEmpty()) {
-
                 throw new IllegalArgumentException("Introduce un valor para buscar");
             }
-
-            List<Animal> animales = new ArrayList<>();
-
-            switch (criterio) {
-
-                case "ID":
-
-                    Animal animal = animalDao.find(Integer.parseInt(valor));
-
-                    if (animal != null) {
-
-                        animales.add(animal);
-                    }
-
-                    break;
-
-                case "Nombre":
-
-                    animales = animalDao.buscarPorNombre(valor);
-                    break;
-
-                case "Especie":
-
-                    animales = animalDao.buscarPorEspecie(valor);
-                    break;
-
-                case "Raza":
-
-                    animales = animalDao.buscarPorRaza(valor);
-                    break;
-
-                case "Edad":
-
-                    animales = animalDao.buscarPorEdad(Integer.parseInt(valor));
-                    break;
-
-                case "Estado":
-
-                    animales = animalDao.buscarPorEstado(valor.toLowerCase());
-                    break;
-            }
-
-            mostrarAnimales(animales);
-
-            if (animales.isEmpty()) {
-
+            List<Animal> resultado = consultar(criterio, valor);
+            criterioActivo = criterio;
+            valorActivo = valor;
+            mostrarAnimales(resultado);
+            setTitle("Gestión de animales");
+            if (resultado.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "No se han encontrado animales");
             }
-
         } catch (Exception e) {
-
+            criterioActivo = null;
+            mostrarAnimales(new ArrayList<>());
             mostrarError(e);
         }
+    }
+
+    private List<Animal> consultar(String criterio, String valor) {
+        List<Animal> animales = new ArrayList<>();
+
+        switch (criterio) {
+
+            case "ID":
+
+                Animal animal = animalDao.find(leerId(valor));
+
+                if (animal != null) {
+
+                    animales.add(animal);
+                }
+
+                break;
+
+            case "Nombre":
+
+                animales = animalDao.buscarPorNombre(valor);
+                break;
+
+            case "Especie":
+
+                animales = animalDao.buscarPorEspecie(valor);
+                break;
+
+            case "Raza":
+
+                animales = animalDao.buscarPorRaza(valor);
+                break;
+
+            case "Edad":
+
+                animales = animalDao.buscarPorEdad(leerEdad(valor));
+                break;
+
+            case "Estado":
+
+                animales = animalDao.buscarPorEstado(valor.toLowerCase());
+                break;
+        }
+        return animales;
+    }
+
+    private int leerId(String valor) {
+        int id = Integer.parseInt(valor);
+        if (id <= 0) {
+            throw new IllegalArgumentException("El identificador debe ser positivo");
+        }
+        return id;
+    }
+
+    private int leerEdad(String valor) {
+        int edad = Integer.parseInt(valor);
+        if (edad < 0) {
+            throw new IllegalArgumentException("La edad no puede ser negativa");
+        }
+        return edad;
     }
 
     // SELECCIONAR ANIMAL DEL LISTADO
@@ -417,15 +450,22 @@ public class VentanaAnimales extends JFrame {
 
                 if (animal != null) {
 
-                    lista.select(lista.getLineStartOffset(fila),
-                            lista.getLineEndOffset(fila));
+                    lista.select(lista.getLineStartOffset(fila), lista.getLineEndOffset(fila));
 
                     idField.setText(String.valueOf(animal.getId()));
                     nombreField.setText(animal.getNombre());
                     especieField.setText(animal.getEspecie());
                     razaField.setText(animal.getRaza());
                     edadField.setText(String.valueOf(animal.getEdad()));
-                    sexoField.setText(animal.getSexo());
+                    // Compatibilidad con los valores anteriores de MongoDB.
+                    String sexo = animal.getSexo();
+                    if ("Masculino".equalsIgnoreCase(sexo) || "Macho".equalsIgnoreCase(sexo)) {
+                        sexoComboBox.setSelectedItem("Masculino");
+                    } else if ("Femenino".equalsIgnoreCase(sexo) || "Hembra".equalsIgnoreCase(sexo)) {
+                        sexoComboBox.setSelectedItem("Femenino");
+                    } else {
+                        sexoComboBox.setSelectedIndex(-1);
+                    }
                     descripcionField.setText(animal.getDescripcion());
 
                     if (animal.getFechaIngreso() != null) {
@@ -441,6 +481,10 @@ public class VentanaAnimales extends JFrame {
 
                     // El identificador no se puede modificar.
                     idField.setEditable(false);
+                } else {
+                    limpiar();
+                    actualizarListado();
+                    JOptionPane.showMessageDialog(this, "El registro seleccionado ya no existe");
                 }
             }
 
@@ -452,37 +496,46 @@ public class VentanaAnimales extends JFrame {
 
     // CONSULTAR HISTORIAL MÉDICO
     private void verHistorial() {
-
         try {
-
-            int id = Integer.parseInt(idField.getText().trim());
-
-            List<Document> historial = animalDao.consultarHistorialMedico(id);
-
-            if (historial == null || historial.isEmpty()) {
-
-                JOptionPane.showMessageDialog(this, "El animal no tiene registros médicos");
-
-                return;
+            int id = leerId(idField.getText().trim());
+            Animal animal = animalDao.find(id);
+            if (animal == null) {
+                throw new IllegalArgumentException("El animal no existe");
             }
-
-            StringBuilder texto = new StringBuilder();
-
+            List<Document> historial = animal.getHistorialMedico();
+            StringBuilder texto = new StringBuilder("Animal: " + animal.getNombre() + " (ID " + id + ")\n");
+            texto.append("Total de registros: ").append(historial.size()).append("\n\n");
+            if (historial.isEmpty()) {
+                texto.append("No hay registros médicos");
+            }
+            int numero = 1;
             for (Document registro : historial) {
-
-                texto.append(registro.toJson());
-                texto.append("\n\n");
+                texto.append("Registro médico ").append(numero++).append("\n");
+                if (registro != null) {
+                    Object fecha = registro.get("fecha");
+                    if (fecha instanceof Date) {
+                        texto.append("Fecha: ").append(formato.format((Date) fecha)).append("\n");
+                    } else {
+                        texto.append("Fecha: Sin fecha válida\n");
+                    }
+                    for (String campo : registro.keySet()) {
+                        if (!campo.equals("fecha")) {
+                            texto.append(campo.equals("descripcion") ? "Descripción" : campo);
+                            texto.append(": ").append(registro.get(campo)).append("\n");
+                        }
+                    }
+                } else {
+                    texto.append("Registro sin información\n");
+                }
+                texto.append("--------------------\n");
             }
-
-            JTextArea area = new JTextArea(texto.toString(), 15, 50);
-
+            JTextArea area = new JTextArea(texto.toString(), 20, 55);
             area.setEditable(false);
             area.setLineWrap(true);
-
+            area.setWrapStyleWord(true);
+            area.setCaretPosition(0);
             JOptionPane.showMessageDialog(this, new JScrollPane(area), "Historial médico", JOptionPane.INFORMATION_MESSAGE);
-
         } catch (Exception e) {
-
             mostrarError(e);
         }
     }
@@ -493,11 +546,6 @@ public class VentanaAnimales extends JFrame {
         try {
 
             int id = Integer.parseInt(idField.getText().trim());
-
-            if (animalDao.find(id) == null) {
-
-                throw new IllegalArgumentException("El animal no existe");
-            }
 
             String descripcion = JOptionPane.showInputDialog(this, "Introduce el registro médico");
 
@@ -537,7 +585,7 @@ public class VentanaAnimales extends JFrame {
         especieField.setText("");
         razaField.setText("");
         edadField.setText("");
-        sexoField.setText("");
+        sexoComboBox.setSelectedIndex(-1);
         descripcionField.setText("");
         fechaIngresoField.setText("");
         estadoComboBox.setSelectedIndex(0);
@@ -545,14 +593,17 @@ public class VentanaAnimales extends JFrame {
 
     // MOSTRAR LOS ERRORES
     private void mostrarError(Exception e) {
-
         String mensaje = e.getMessage();
-
         if (e instanceof NumberFormatException) {
-
-            mensaje = "Introduce un ID o una edad numérica";
+            mensaje = "Introduce un número entero válido";
+        } else if (e instanceof ParseException) {
+            mensaje = "Introduce una fecha válida (dd/MM/yyyy)";
+        } else if (e instanceof MongoException) {
+            mensaje = "Error al acceder a MongoDB. Comprueba la conexión";
         }
-
+        if (mensaje == null) {
+            mensaje = "Se ha producido un error";
+        }
         JOptionPane.showMessageDialog(this, mensaje, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
@@ -605,8 +656,8 @@ public class VentanaAnimales extends JFrame {
         panelPrincipal.add(label7, new com.intellij.uiDesigner.core.GridConstraints(5, 2, 1, 2, com.intellij.uiDesigner.core.GridConstraints.ANCHOR_WEST, com.intellij.uiDesigner.core.GridConstraints.FILL_NONE, com.intellij.uiDesigner.core.GridConstraints.SIZEPOLICY_FIXED, com.intellij.uiDesigner.core.GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         edadField = new JTextField();
         panelPrincipal.add(edadField, new com.intellij.uiDesigner.core.GridConstraints(6, 0, 1, 2, com.intellij.uiDesigner.core.GridConstraints.ANCHOR_WEST, com.intellij.uiDesigner.core.GridConstraints.FILL_HORIZONTAL, com.intellij.uiDesigner.core.GridConstraints.SIZEPOLICY_WANT_GROW, com.intellij.uiDesigner.core.GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        sexoField = new JTextField();
-        panelPrincipal.add(sexoField, new com.intellij.uiDesigner.core.GridConstraints(6, 2, 1, 2, com.intellij.uiDesigner.core.GridConstraints.ANCHOR_WEST, com.intellij.uiDesigner.core.GridConstraints.FILL_HORIZONTAL, com.intellij.uiDesigner.core.GridConstraints.SIZEPOLICY_WANT_GROW, com.intellij.uiDesigner.core.GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        sexoComboBox = new JComboBox();
+        panelPrincipal.add(sexoComboBox, new com.intellij.uiDesigner.core.GridConstraints(6, 2, 1, 2, com.intellij.uiDesigner.core.GridConstraints.ANCHOR_WEST, com.intellij.uiDesigner.core.GridConstraints.FILL_HORIZONTAL, com.intellij.uiDesigner.core.GridConstraints.SIZEPOLICY_WANT_GROW, com.intellij.uiDesigner.core.GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JLabel label8 = new JLabel();
         label8.setText("Fecha ingreso (dd/MM/yyyy)");
         panelPrincipal.add(label8, new com.intellij.uiDesigner.core.GridConstraints(7, 0, 1, 2, com.intellij.uiDesigner.core.GridConstraints.ANCHOR_WEST, com.intellij.uiDesigner.core.GridConstraints.FILL_NONE, com.intellij.uiDesigner.core.GridConstraints.SIZEPOLICY_FIXED, com.intellij.uiDesigner.core.GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));

@@ -1,0 +1,82 @@
+===== INFORMACION DE LA BASE DE DATOS =====
+
+Base de datos: refugio
+Gestor: MongoDB
+
+===== COLECCIONES =====
+
+---------------------------------
+Coleccion: animales
+Numero de documentos: 1
+
+INDICES:
+
+Nombre: _id_
+Campo: _id
+Tipo: Ascendente
+
+Nombre: especie_1
+Campo: especie
+Tipo: Ascendente
+
+Nombre: raza_1
+Campo: raza
+Tipo: Ascendente
+
+Nombre: edad_1
+Campo: edad
+Tipo: Ascendente
+
+Nombre: estado_1
+Campo: estado
+Tipo: Ascendente
+
+---------------------------------
+Coleccion: refugio
+Numero de documentos: 1
+
+INDICES:
+
+Nombre: _id_
+Campo: _id
+Tipo: Ascendente
+
+---------------------------------
+Coleccion: adopciones
+Numero de documentos: 0
+
+INDICES:
+
+Nombre: _id_
+Campo: _id
+Tipo: Ascendente
+
+Nombre: idAnimal_1
+Campo: idAnimal
+Tipo: Ascendente
+
+Nombre: dniAdoptante_1
+Campo: dniAdoptante
+Tipo: Ascendente
+
+Nombre: fechaSolicitud_1
+Campo: fechaSolicitud
+Tipo: Ascendente
+
+Nombre: estado_1
+Campo: estado
+Tipo: Ascendente
+
+---------------------------------
+Coleccion: adoptantes
+Numero de documentos: 1
+
+INDICES:
+
+Nombre: _id_
+Campo: _id
+Tipo: Ascendente
+
+Nombre: preferencias_1
+Campo: preferencias
+Tipo: Ascendente

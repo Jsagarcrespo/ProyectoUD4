@@ -7,27 +7,29 @@ import org.bson.Document;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Reúne las operaciones MongoDB comunes a los DAO de cada entidad.
+ * Cada subclase convierte los documentos almacenados a su tipo de modelo.
+ */
 public abstract class dao<T> {
 
     protected MongoDatabase db;
     protected MongoCollection<Document> coleccion;
 
-    // CONSTRUCTOR
+    /** Selecciona la colección que utilizarán las operaciones de este DAO. */
     public dao(MongoDatabase db, String nombreColeccion) {
 
         this.db = db;
 
-        // Seleccionamos la coleccion correspondiente.
         coleccion = db.getCollection(nombreColeccion);
     }
 
-    // Convierte un documento MongoDB en un objeto Java.
+    /** Convierte un documento MongoDB al modelo manejado por el DAO concreto. */
     protected abstract T convertir(Document documento);
 
-    // INSERTAR DOCUMENTO
+    /** Inserta un documento y rechaza el identificador si ya existe en la colección. */
     protected void insertar(Document documento) {
 
-        // Comprobamos si el identificador ya existe.
         if (coleccion.find(new Document("_id", documento.get("_id"))).first() != null) {
 
             throw new IllegalArgumentException("El identificador " + documento.get("_id") + " ya existe");
@@ -36,7 +38,7 @@ public abstract class dao<T> {
         coleccion.insertOne(documento);
     }
 
-    // BUSCAR POR IDENTIFICADOR
+    /** Busca y convierte un documento; devuelve {@code null} si no existe ese ID. */
     protected T buscarUno(Object id) {
 
         Document documento = coleccion.find(new Document("_id", id)).first();
@@ -48,7 +50,7 @@ public abstract class dao<T> {
         return convertir(documento);
     }
 
-    // ACTUALIZAR DOCUMENTO
+    /** Aplica los operadores de actualización y avisa si ningún documento coincide. */
     protected void actualizar(Object id, Document cambios) {
 
         Document filtro = new Document("_id", id);
@@ -59,7 +61,7 @@ public abstract class dao<T> {
         }
     }
 
-    // ELIMINAR DOCUMENTO
+    /** Elimina un documento y avisa si el ID solicitado no existe. */
     protected void eliminar(Object id) {
 
         Document filtro = new Document("_id", id);
@@ -70,7 +72,7 @@ public abstract class dao<T> {
         }
     }
 
-    // BUSCAR VARIOS DOCUMENTOS
+    /** Convierte en modelos todos los documentos que coinciden con el filtro. */
     protected List<T> buscar(Document filtro) {
 
         List<T> lista = new ArrayList<>();

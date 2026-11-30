@@ -1,0 +1,38 @@
+<Adoptantes>
+  <Adoptante>
+    <dni>12345678Z</dni>
+    <nombre>Ana</nombre>
+    <apellidos>García López</apellidos>
+    <telefono>612345678</telefono>
+    <direccion>Calle Mayor, 15</direccion>
+    <email>ana@example.com</email>
+    <fechaRegistro>2025-08-31 22:00:00.0 UTC</fechaRegistro>
+    <preferencias>
+      <string>Perros</string>
+      <string>Tamaño mediano</string>
+    </preferencias>
+  </Adoptante>
+  <Adoptante>
+    <dni>87654321X</dni>
+    <nombre>Daniel</nombre>
+    <apellidos>Martín Ruiz</apellidos>
+    <telefono>+34623456789</telefono>
+    <direccion>Calle del Parque, 8</direccion>
+    <email>daniel@example.com</email>
+    <fechaRegistro>2025-09-09 22:00:00.0 UTC</fechaRegistro>
+    <preferencias>
+      <string>Perros</string>
+      <string>Labrador</string>
+    </preferencias>
+  </Adoptante>
+  <Adoptante>
+    <dni>X1234567L</dni>
+    <nombre>Laura</nombre>
+    <apellidos>Pérez Soto</apellidos>
+    <telefono>634567890</telefono>
+    <direccion>Calle del Río, 22</direccion>
+    <email>laura@example.com</email>
+    <fechaRegistro>2025-10-14 22:00:00.0 UTC</fechaRegistro>
+    <preferencias/>
+  </Adoptante>
+</Adoptantes>

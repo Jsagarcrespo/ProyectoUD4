@@ -95,24 +95,28 @@ public class Refugio {
             throw new IllegalArgumentException("La razon social es obligatoria");
         }
 
-        if (cif == null || cif.isBlank()) {
-            throw new IllegalArgumentException("El CIF es obligatorio");
+        if (cif == null || !cif.matches("[A-Z][0-9]{7}[0-9A-J]")) {
+            throw new IllegalArgumentException("El CIF debe se este formato: A21731765");
         }
 
         if (direccion == null || direccion.isBlank()) {
             throw new IllegalArgumentException("La direccion es obligatoria");
         }
 
-        if (telefono == null || telefono.isBlank()) {
-            throw new IllegalArgumentException("El telefono es obligatorio");
+        if (telefono == null || !telefono.matches("(\\+34)?[0-9]{9}")) {
+            throw new IllegalArgumentException("El teléfono debe tener 9 cifras");
         }
 
-        if (email == null || !email.contains("@")) {
-            throw new IllegalArgumentException("Email incorrecto");
+        if (email == null || !email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
+            throw new IllegalArgumentException("El email no tiene un formato válido");
         }
 
         if (fechaApertura == null) {
             throw new IllegalArgumentException("La fecha de apertura es obligatoria");
+        }
+
+        if (fechaApertura.after(new Date())) {
+            throw new IllegalArgumentException("La fecha de apertura no puede ser futura");
         }
     }
 

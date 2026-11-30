@@ -8,14 +8,13 @@ import org.example.modelos.Animal;
 import java.util.List;
 import java.util.regex.Pattern;
 
+/** Gestiona animales y valida que su estado concuerde con las adopciones registradas. */
 public class AnimalDao extends dao<Animal> implements IAnimalDao {
 
-    // CONSTRUCTOR
     public AnimalDao(MongoDatabase db) {
         super(db, "animales");
     }
 
-    // CONVERTIR DOCUMENTO EN ANIMAL
     @Override
     protected Animal convertir(Document documento) {
 
@@ -29,38 +28,32 @@ public class AnimalDao extends dao<Animal> implements IAnimalDao {
         return animal;
     }
 
-    // PREPARAR LOS DATOS DEL ANIMAL
     private Document prepararDatos(Animal animal) {
 
         return new Document("nombre", animal.getNombre()).append("especie", animal.getEspecie()).append("raza", animal.getRaza()).append("edad", animal.getEdad()).append("sexo", animal.getSexo()).append("descripcion", animal.getDescripcion()).append("fechaIngreso", animal.getFechaIngreso()).append("estado", animal.getEstado());
     }
 
-    // COMPROBAR EL ESTADO DEL ANIMAL
+    // Una adopción aprobada implica estado "adoptado", y ese estado no puede quedar sin adopción.
     private void comprobarEstadoAnimal(Animal animal) {
 
-        // Buscamos si el animal tiene una adopcion aprobada.
         Document filtro = new Document("idAnimal", animal.getId()).append("estado", "aprobada");
 
         Document adopcion = db.getCollection("adopciones").find(filtro).first();
 
-        // Si tiene una adopcion aprobada, debe estar adoptado.
         if (adopcion != null && !"adoptado".equals(animal.getEstado())) {
 
             throw new IllegalArgumentException("El animal tiene una adopcion aprobada");
         }
 
-        // No puede estar adoptado si no existe una adopcion aprobada.
         if (adopcion == null && "adoptado".equals(animal.getEstado())) {
 
             throw new IllegalArgumentException("El animal no tiene una adopcion aprobada");
         }
     }
 
-    // COMPROBAR LA FECHA DE INGRESO ANTES DE MODIFICAR EL ANIMAL
+    // Impide cambiar la fecha de ingreso a un día posterior a una solicitud ya registrada.
     private void comprobarFechaIngreso(Animal animal) {
 
-        // Buscamos alguna solicitud anterior a la nueva fecha de ingreso.
-        // $lt significa menor que. Una solicitud del mismo dia es valida.
         Document filtro = new Document("idAnimal", animal.getId())
                 .append("fechaSolicitud", new Document("$lt", animal.getFechaIngreso()));
 
@@ -72,7 +65,6 @@ public class AnimalDao extends dao<Animal> implements IAnimalDao {
         }
     }
 
-    // AÑADIR ANIMAL
     @Override
     public Animal create(Animal animal) {
 
@@ -87,14 +79,12 @@ public class AnimalDao extends dao<Animal> implements IAnimalDao {
         return animal;
     }
 
-    // BUSCAR POR ID
     @Override
     public Animal find(int id) {
 
         return buscarUno(id);
     }
 
-    // MODIFICAR ANIMAL
     @Override
     public Animal update(Animal animal) {
 
@@ -111,7 +101,6 @@ public class AnimalDao extends dao<Animal> implements IAnimalDao {
         return find(animal.getId());
     }
 
-    // ELIMINAR ANIMAL
     @Override
     public void delete(int id) {
 
@@ -126,14 +115,12 @@ public class AnimalDao extends dao<Animal> implements IAnimalDao {
         eliminar(id);
     }
 
-    // MOSTRAR TODOS LOS ANIMALES
     @Override
     public List<Animal> listar() {
 
         return buscar(new Document());
     }
 
-    // AÑADIR UN REGISTRO MEDICO
     @Override
     public void anadirRegistroMedico(int id, Document registro) {
 
@@ -142,13 +129,12 @@ public class AnimalDao extends dao<Animal> implements IAnimalDao {
             throw new IllegalArgumentException("El registro medico no puede estar vacio");
         }
 
-        // Push añade un documento al array del historial medico.
+        // $push agrega el documento al final del array de historial médico en MongoDB.
         Document cambios = new Document("$push", new Document("historialMedico", registro));
 
         actualizar(id, cambios);
     }
 
-    // CONSULTAR HISTORIAL MEDICO
     @Override
     public List<Document> consultarHistorialMedico(int id) {
 
@@ -162,7 +148,6 @@ public class AnimalDao extends dao<Animal> implements IAnimalDao {
         return animal.getHistorialMedico();
     }
 
-    // BUSCAR POR NOMBRE
     @Override
     public List<Animal> buscarPorNombre(String nombre) {
 
@@ -171,28 +156,24 @@ public class AnimalDao extends dao<Animal> implements IAnimalDao {
         return buscar(filtro);
     }
 
-    // BUSCAR POR ESPECIE
     @Override
     public List<Animal> buscarPorEspecie(String especie) {
 
-        return buscar(new Document("especie", especie));
+        return buscar(new Document("especie", new Document("$regex", "^" + Pattern.quote(especie.trim()) + "$").append("$options", "i")));
     }
 
-    // BUSCAR POR RAZA
     @Override
     public List<Animal> buscarPorRaza(String raza) {
 
-        return buscar(new Document("raza", raza));
+        return buscar(new Document("raza", new Document("$regex", "^" + Pattern.quote(raza.trim()) + "$").append("$options", "i")));
     }
 
-    // BUSCAR POR EDAD
     @Override
     public List<Animal> buscarPorEdad(int edad) {
 
         return buscar(new Document("edad", edad));
     }
 
-    // BUSCAR POR ESTADO
     @Override
     public List<Animal> buscarPorEstado(String estado) {
 

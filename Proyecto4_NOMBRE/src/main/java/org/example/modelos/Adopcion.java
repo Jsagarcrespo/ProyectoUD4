@@ -120,6 +120,10 @@ public class Adopcion {
             throw new IllegalArgumentException("La fecha de solicitud es obligatoria");
         }
 
+        if (fechaSolicitud.after(new Date())) {
+            throw new IllegalArgumentException("La fecha de solicitud no puede ser futura");
+        }
+
         // Comprobamos los estados del enunciado.
         if (!"pendiente".equals(estado) && !"aprobada".equals(estado) && !"rechazada".equals(estado)) {
 
@@ -142,6 +146,10 @@ public class Adopcion {
         if (fechaResolucion != null && fechaResolucion.before(fechaSolicitud)) {
 
             throw new IllegalArgumentException("La fecha de resolucion no puede ser anterior a la solicitud");
+        }
+
+        if (fechaResolucion != null && fechaResolucion.after(new Date())) {
+            throw new IllegalArgumentException("La fecha de resolución no puede ser futura");
         }
 
         if (seguimiento == null) {

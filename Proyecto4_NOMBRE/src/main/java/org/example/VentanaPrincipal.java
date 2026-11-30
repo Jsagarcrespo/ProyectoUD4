@@ -1,6 +1,5 @@
 package org.example;
 
-import com.mongodb.MongoException;
 import com.mongodb.client.MongoDatabase;
 import org.example.dao.RefugioDao;
 import org.example.modelos.Refugio;
@@ -11,7 +10,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.io.IOException;
+import java.io.File;
+import java.text.SimpleDateFormat;
 
 public class VentanaPrincipal extends JFrame {
 
@@ -49,7 +49,7 @@ public class VentanaPrincipal extends JFrame {
 
         try {
             GestionIndices.crearIndices(db);
-        } catch (MongoException e) {
+        } catch (RuntimeException e) {
             conexion.close();
             throw e;
         }
@@ -62,9 +62,13 @@ public class VentanaPrincipal extends JFrame {
             @Override
             public void actionPerformed(ActionEvent e) {
 
-                VentanaAnimales ventana = new VentanaAnimales(db);
+                try {
+                    VentanaAnimales ventana = new VentanaAnimales(db);
 
-                ventana.setVisible(true);
+                    ventana.setVisible(true);
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(VentanaPrincipal.this, "Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
 
@@ -74,9 +78,13 @@ public class VentanaPrincipal extends JFrame {
             @Override
             public void actionPerformed(ActionEvent e) {
 
-                VentanaAdoptantes ventana = new VentanaAdoptantes(db);
+                try {
+                    VentanaAdoptantes ventana = new VentanaAdoptantes(db);
 
-                ventana.setVisible(true);
+                    ventana.setVisible(true);
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(VentanaPrincipal.this, "Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
 
@@ -86,9 +94,13 @@ public class VentanaPrincipal extends JFrame {
             @Override
             public void actionPerformed(ActionEvent e) {
 
-                VentanaAdopciones ventana = new VentanaAdopciones(db);
+                try {
+                    VentanaAdopciones ventana = new VentanaAdopciones(db);
 
-                ventana.setVisible(true);
+                    ventana.setVisible(true);
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(VentanaPrincipal.this, "Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
 
@@ -98,18 +110,22 @@ public class VentanaPrincipal extends JFrame {
             @Override
             public void actionPerformed(ActionEvent e) {
 
-                VentanaRefugio ventana = new VentanaRefugio(db);
+                try {
+                    VentanaRefugio ventana = new VentanaRefugio(db);
 
-                ventana.addWindowListener(new WindowAdapter() {
+                    ventana.addWindowListener(new WindowAdapter() {
 
-                    @Override
-                    public void windowClosed(WindowEvent evento) {
+                        @Override
+                        public void windowClosed(WindowEvent evento) {
 
-                        cargarDatosRefugio();
-                    }
-                });
+                            cargarDatosRefugio();
+                        }
+                    });
 
-                ventana.setVisible(true);
+                    ventana.setVisible(true);
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(VentanaPrincipal.this, "Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
 
@@ -119,9 +135,13 @@ public class VentanaPrincipal extends JFrame {
             @Override
             public void actionPerformed(ActionEvent e) {
 
-                VentanaExportar ventana = new VentanaExportar(db);
+                try {
+                    VentanaExportar ventana = new VentanaExportar(db);
 
-                ventana.setVisible(true);
+                    ventana.setVisible(true);
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(VentanaPrincipal.this, "Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
 
@@ -143,13 +163,15 @@ public class VentanaPrincipal extends JFrame {
 
                     JOptionPane.showMessageDialog(VentanaPrincipal.this, scroll, "Metadatos de MongoDB", JOptionPane.INFORMATION_MESSAGE);
 
-                    GestionMetadatos.exportar(datos);
+                    File fichero = new File("ficheros/Metadatos.txt");
+                    if (!fichero.exists() || JOptionPane.showConfirmDialog(VentanaPrincipal.this,
+                            "El fichero ya existe. ¿Deseas sobrescribirlo?", "Exportar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                        GestionMetadatos.exportar(datos);
+                        JOptionPane.showMessageDialog(VentanaPrincipal.this, "Metadatos guardados en ficheros/Metadatos.txt");
+                    }
 
-                    JOptionPane.showMessageDialog(VentanaPrincipal.this, "Metadatos guardados en ficheros/Metadatos.txt");
-
-                } catch (MongoException | IOException ex) {
-
-                    JOptionPane.showMessageDialog(VentanaPrincipal.this, "Error al obtener metadatos: " + ex.getMessage());
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(VentanaPrincipal.this, "Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });
@@ -195,8 +217,13 @@ public class VentanaPrincipal extends JFrame {
             Refugio refugio = dao.find();
 
             if (refugio != null) {
+                String fecha = "Sin fecha";
+                if (refugio.getFechaApertura() != null) {
+                    SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
+                    fecha = formato.format(refugio.getFechaApertura());
+                }
 
-                datosRefugio.setText("Nombre: " + refugio.getNombre() + "\n" + "Razon social: " + refugio.getRazonSocial() + "\n" + "CIF: " + refugio.getCif() + "\n" + "Direccion: " + refugio.getDireccion() + "\n" + "Telefono: " + refugio.getTelefono() + "\n" + "Email: " + refugio.getEmail() + "\n" + "Fecha apertura: " + refugio.getFechaApertura());
+                datosRefugio.setText("Nombre: " + refugio.getNombre() + "\n" + "Razon social: " + refugio.getRazonSocial() + "\n" + "CIF: " + refugio.getCif() + "\n" + "Direccion: " + refugio.getDireccion() + "\n" + "Telefono: " + refugio.getTelefono() + "\n" + "Email: " + refugio.getEmail() + "\n" + "Fecha apertura: " + fecha);
 
             } else {
 
@@ -205,7 +232,7 @@ public class VentanaPrincipal extends JFrame {
 
         } catch (Exception e) {
 
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -272,4 +299,5 @@ public class VentanaPrincipal extends JFrame {
     public JComponent $$$getRootComponent$$$() {
         return panelPrincipal;
     }
+
 }

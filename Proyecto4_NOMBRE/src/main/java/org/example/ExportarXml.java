@@ -18,9 +18,10 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
+/** Exporta entidades del refugio a XML, agrupando cada lista bajo un elemento raíz. */
 public class ExportarXml {
 
-    // EXPORTAR ANIMALES
+    /** Convierte todos los animales y los guarda bajo el elemento raíz {@code Animales}. */
     public static void exportarAnimales(MongoDatabase db) throws IOException {
 
         AnimalDao animalDao = new AnimalDao(db);
@@ -48,7 +49,7 @@ public class ExportarXml {
         }
     }
 
-    // EXPORTAR ADOPTANTES
+    /** Convierte todos los adoptantes y los guarda bajo el elemento raíz {@code Adoptantes}. */
     public static void exportarAdoptantes(MongoDatabase db) throws IOException {
 
         AdoptanteDao adoptanteDao = new AdoptanteDao(db);
@@ -74,7 +75,7 @@ public class ExportarXml {
         }
     }
 
-    // EXPORTAR ADOPCIONES
+    /** Convierte las solicitudes y las guarda bajo el elemento raíz {@code Adopciones}. */
     public static void exportarAdopciones(MongoDatabase db) throws IOException {
 
         AdopcionDao adopcionDao = new AdopcionDao(db);

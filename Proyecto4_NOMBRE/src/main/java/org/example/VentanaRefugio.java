@@ -9,6 +9,7 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.text.SimpleDateFormat;
+import java.text.ParseException;
 import java.util.Date;
 
 public class VentanaRefugio extends JFrame {
@@ -85,73 +86,33 @@ public class VentanaRefugio extends JFrame {
 
         } catch (Exception e) {
 
-            JOptionPane.showMessageDialog(this, e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
     // GUARDAR O MODIFICAR LOS DATOS DEL REFUGIO
     private void guardar() {
-
         try {
-
-            // Recogemos los datos introducidos en la ventana.
-            String nombre = nombreField.getText().trim();
-            String razonSocial = razonSocialField.getText().trim();
-            String cif = cifField.getText().trim();
-            String direccion = direccionField.getText().trim();
-            String telefono = telefonoField.getText().trim();
-            String email = emailField.getText().trim();
             String fecha = fechaAperturaField.getText().trim();
-
-            // Comprobamos que no haya campos vacíos.
-            if (nombre.isEmpty() || razonSocial.isEmpty() || cif.isEmpty() || direccion.isEmpty() || telefono.isEmpty() || email.isEmpty() || fecha.isEmpty()) {
-
-                JOptionPane.showMessageDialog(this, "Rellena todos los campos");
-
-                return;
-            }
-
-            // Comprobamos el correo electrónico.
-            if (!email.contains("@")) {
-
-                JOptionPane.showMessageDialog(this, "El email no es válido");
-
-                return;
-            }
-
-            // Comprobamos el formato de la fecha.
             if (!fecha.matches("\\d{2}/\\d{2}/\\d{4}")) {
-
-                JOptionPane.showMessageDialog(this, "Introduce la fecha en formato dd/MM/yyyy");
-
-                return;
+                throw new IllegalArgumentException("Introduce la fecha de apertura en formato dd/MM/yyyy");
             }
-
             SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
-
             formato.setLenient(false);
-
             Date fechaApertura = formato.parse(fecha);
-
-            // Creamos el objeto con los datos introducidos.
-            Refugio refugio = new Refugio(nombre, razonSocial, cif, direccion, telefono, email, fechaApertura);
-
-            // Si no existe el refugio, lo creamos.
+            Refugio refugio = new Refugio(nombreField.getText().trim(), razonSocialField.getText().trim(),
+                    cifField.getText().trim().toUpperCase(), direccionField.getText().trim(),
+                    telefonoField.getText().trim(), emailField.getText().trim(), fechaApertura);
             if (refugioDao.find() == null) {
-
                 refugioDao.create(refugio);
-
             } else {
-
-                // Si ya existe, modificamos sus datos.
                 refugioDao.update(refugio);
             }
-
             JOptionPane.showMessageDialog(this, "Datos guardados correctamente");
-
+        } catch (ParseException e) {
+            JOptionPane.showMessageDialog(this, "Introduce una fecha válida (dd/MM/yyyy)", "Error", JOptionPane.ERROR_MESSAGE);
         } catch (Exception e) {
-
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -225,4 +186,5 @@ public class VentanaRefugio extends JFrame {
     public JComponent $$$getRootComponent$$$() {
         return panelPrincipal;
     }
+
 }

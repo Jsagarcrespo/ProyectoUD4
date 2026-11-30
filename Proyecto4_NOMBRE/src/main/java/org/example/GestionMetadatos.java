@@ -9,9 +9,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+/** Genera y exporta un resumen legible de las colecciones e índices de la base de datos. */
 public class GestionMetadatos {
 
-    // OBTENER METADATOS
+    /** Obtiene el número de documentos y las definiciones de índices de cada colección. */
     public static String obtenerMetadatos(MongoDatabase db) {
 
         StringBuilder texto = new StringBuilder();
@@ -23,7 +24,6 @@ public class GestionMetadatos {
 
         texto.append("\n===== COLECCIONES =====\n");
 
-        // Recorremos las colecciones de la base de datos.
         for (String nombre : db.listCollectionNames()) {
 
             MongoCollection<Document> coleccion = db.getCollection(nombre);
@@ -36,14 +36,13 @@ public class GestionMetadatos {
 
             texto.append("\nINDICES:\n");
 
-            // Recorremos los indices de cada coleccion.
             for (Document indice : coleccion.listIndexes()) {
 
                 texto.append("\nNombre: ").append(indice.getString("name")).append("\n");
 
                 Document campos = indice.get("key", Document.class);
 
-                // Recorremos los campos del indice.
+                // Un índice puede agrupar uno o varios campos (índice compuesto).
                 for (String campo : campos.keySet()) {
 
                     texto.append("Campo: ").append(campo).append("\n");
@@ -74,7 +73,7 @@ public class GestionMetadatos {
         return texto.toString();
     }
 
-    // EXPORTAR METADATOS
+    /** Guarda el informe como UTF-8 y crea la carpeta de salida si todavía no existe. */
     public static void exportar(String texto) throws IOException {
 
         Files.createDirectories(Path.of("ficheros"));

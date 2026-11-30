@@ -1,0 +1,38 @@
+[
+  {
+    "dni": "12345678Z",
+    "nombre": "Ana",
+    "apellidos": "García López",
+    "telefono": "612345678",
+    "direccion": "Calle Mayor, 15",
+    "email": "ana@example.com",
+    "fechaRegistro": "Sep 1, 2025, 12:00:00 AM",
+    "preferencias": [
+      "Perros",
+      "Tamaño mediano"
+    ]
+  },
+  {
+    "dni": "87654321X",
+    "nombre": "Daniel",
+    "apellidos": "Martín Ruiz",
+    "telefono": "+34623456789",
+    "direccion": "Calle del Parque, 8",
+    "email": "daniel@example.com",
+    "fechaRegistro": "Sep 10, 2025, 12:00:00 AM",
+    "preferencias": [
+      "Perros",
+      "Labrador"
+    ]
+  },
+  {
+    "dni": "X1234567L",
+    "nombre": "Laura",
+    "apellidos": "Pérez Soto",
+    "telefono": "634567890",
+    "direccion": "Calle del Río, 22",
+    "email": "laura@example.com",
+    "fechaRegistro": "Oct 15, 2025, 12:00:00 AM",
+    "preferencias": []
+  }
+]

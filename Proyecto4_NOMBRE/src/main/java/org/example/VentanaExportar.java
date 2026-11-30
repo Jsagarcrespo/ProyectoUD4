@@ -1,11 +1,6 @@
 package org.example;
 
 import com.mongodb.client.MongoDatabase;
-import org.example.ExportarJson;
-import org.example.ExportarXml;
-
-
-
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
@@ -73,20 +68,14 @@ public class VentanaExportar extends JFrame {
 
         String ruta = "ficheros/" + coleccion + "." + formato;
 
-        File fichero = new File(ruta);
-
-        // COMPROBAR SI EXISTE EL FICHERO
-        if (fichero.exists()) {
-
-            int opcion = JOptionPane.showConfirmDialog(this, "El fichero ya existe. ¿Deseas sobrescribirlo?", "Exportar", JOptionPane.YES_NO_OPTION);
-
-            if (opcion != JOptionPane.YES_OPTION) {
-
-                return;
-            }
-        }
-
         try {
+            File fichero = new File(ruta);
+            if (fichero.exists()) {
+                int opcion = JOptionPane.showConfirmDialog(this, "El fichero ya existe. ¿Deseas sobrescribirlo?", "Exportar", JOptionPane.YES_NO_OPTION);
+                if (opcion != JOptionPane.YES_OPTION) {
+                    return;
+                }
+            }
 
             if (formato.equals("xml")) {
 
@@ -126,12 +115,9 @@ public class VentanaExportar extends JFrame {
             JOptionPane.showMessageDialog(this, coleccion + "." + formato + " exportado correctamente");
 
         } catch (IOException e) {
-
-            JOptionPane.showMessageDialog(this, "Error al escribir el fichero:\n" + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-
+            JOptionPane.showMessageDialog(this, "No se ha podido escribir el fichero", "Error", JOptionPane.ERROR_MESSAGE);
         } catch (Exception e) {
-
-            JOptionPane.showMessageDialog(this, "Error al exportar:\n" + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error al exportar: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 

@@ -117,7 +117,7 @@ public class Adoptante {
 
         if (telefono == null || !telefono.matches("(\\+34)?[0-9]{9}")) {
 
-            throw new IllegalArgumentException("El telefono debe tener 9 cifras");
+            throw new IllegalArgumentException("El teléfono debe tener 9 cifras (puede incluir +34)");
         }
 
         if (direccion == null || direccion.isBlank()) {
@@ -131,6 +131,10 @@ public class Adoptante {
 
         if (fechaRegistro == null) {
             throw new IllegalArgumentException("La fecha de registro es obligatoria");
+        }
+
+        if (fechaRegistro.after(new Date())) {
+            throw new IllegalArgumentException("La fecha de registro no puede ser futura");
         }
 
         if (preferencias == null) {

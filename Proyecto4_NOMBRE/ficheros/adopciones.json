@@ -1,0 +1,61 @@
+[
+  {
+    "id": 1,
+    "idAnimal": 1,
+    "dniAdoptante": "12345678Z",
+    "fechaSolicitud": "Oct 2, 2025, 12:00:00 AM",
+    "fechaResolucion": "Oct 11, 2025, 12:00:00 AM",
+    "estado": "aprobada",
+    "observaciones": "Adopción realizada correctamente",
+    "seguimiento": [
+      {
+        "fecha": "Oct 15, 2025, 12:00:00 AM",
+        "descripcion": "Buena adaptación al nuevo hogar"
+      },
+      {
+        "fecha": "Nov 5, 2025, 12:00:00 AM",
+        "descripcion": "Seguimiento satisfactorio"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "idAnimal": 2,
+    "dniAdoptante": "12345678Z",
+    "fechaSolicitud": "Oct 5, 2025, 12:00:00 AM",
+    "fechaResolucion": "Oct 21, 2025, 12:00:00 AM",
+    "estado": "aprobada",
+    "observaciones": "Adopción aprobada sin seguimiento todavía",
+    "seguimiento": []
+  },
+  {
+    "id": 3,
+    "idAnimal": 3,
+    "dniAdoptante": "12345678Z",
+    "fechaSolicitud": "Oct 10, 2025, 12:00:00 AM",
+    "fechaResolucion": "Oct 12, 2025, 12:00:00 AM",
+    "estado": "rechazada",
+    "observaciones": "El animal necesita continuar el tratamiento",
+    "seguimiento": []
+  },
+  {
+    "id": 4,
+    "idAnimal": 3,
+    "dniAdoptante": "12345678Z",
+    "fechaSolicitud": "Oct 31, 2025, 12:00:00 AM",
+    "fechaResolucion": null,
+    "estado": "pendiente",
+    "observaciones": "Pendiente de nueva valoración",
+    "seguimiento": []
+  },
+  {
+    "id": 5,
+    "idAnimal": 4,
+    "dniAdoptante": "87654321X",
+    "fechaSolicitud": "Sep 25, 2025, 12:00:00 AM",
+    "fechaResolucion": "Nov 5, 2025, 12:00:00 AM",
+    "estado": "rechazada",
+    "observaciones": "Solicitud de septiembre resuelta en noviembre",
+    "seguimiento": []
+  }
+]

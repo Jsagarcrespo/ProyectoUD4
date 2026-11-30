@@ -1,0 +1,72 @@
+<Adopciones>
+  <Adopcion>
+    <id>1</id>
+    <idAnimal>1</idAnimal>
+    <dniAdoptante>12345678Z</dniAdoptante>
+    <fechaSolicitud>2025-10-01 22:00:00.0 UTC</fechaSolicitud>
+    <fechaResolucion>2025-10-10 22:00:00.0 UTC</fechaResolucion>
+    <estado>aprobada</estado>
+    <observaciones>Adopción realizada correctamente</observaciones>
+    <seguimiento>
+      <org.bson.Document>
+        <entry>
+          <string>fecha</string>
+          <date>2025-10-14 22:00:00.0 UTC</date>
+        </entry>
+        <entry>
+          <string>descripcion</string>
+          <string>Buena adaptación al nuevo hogar</string>
+        </entry>
+      </org.bson.Document>
+      <org.bson.Document>
+        <entry>
+          <string>fecha</string>
+          <date>2025-11-04 23:00:00.0 UTC</date>
+        </entry>
+        <entry>
+          <string>descripcion</string>
+          <string>Seguimiento satisfactorio</string>
+        </entry>
+      </org.bson.Document>
+    </seguimiento>
+  </Adopcion>
+  <Adopcion>
+    <id>2</id>
+    <idAnimal>2</idAnimal>
+    <dniAdoptante>12345678Z</dniAdoptante>
+    <fechaSolicitud>2025-10-04 22:00:00.0 UTC</fechaSolicitud>
+    <fechaResolucion>2025-10-20 22:00:00.0 UTC</fechaResolucion>
+    <estado>aprobada</estado>
+    <observaciones>Adopción aprobada sin seguimiento todavía</observaciones>
+    <seguimiento/>
+  </Adopcion>
+  <Adopcion>
+    <id>3</id>
+    <idAnimal>3</idAnimal>
+    <dniAdoptante>12345678Z</dniAdoptante>
+    <fechaSolicitud>2025-10-09 22:00:00.0 UTC</fechaSolicitud>
+    <fechaResolucion>2025-10-11 22:00:00.0 UTC</fechaResolucion>
+    <estado>rechazada</estado>
+    <observaciones>El animal necesita continuar el tratamiento</observaciones>
+    <seguimiento/>
+  </Adopcion>
+  <Adopcion>
+    <id>4</id>
+    <idAnimal>3</idAnimal>
+    <dniAdoptante>12345678Z</dniAdoptante>
+    <fechaSolicitud>2025-10-30 23:00:00.0 UTC</fechaSolicitud>
+    <estado>pendiente</estado>
+    <observaciones>Pendiente de nueva valoración</observaciones>
+    <seguimiento/>
+  </Adopcion>
+  <Adopcion>
+    <id>5</id>
+    <idAnimal>4</idAnimal>
+    <dniAdoptante>87654321X</dniAdoptante>
+    <fechaSolicitud>2025-09-24 22:00:00.0 UTC</fechaSolicitud>
+    <fechaResolucion>2025-11-04 23:00:00.0 UTC</fechaResolucion>
+    <estado>rechazada</estado>
+    <observaciones>Solicitud de septiembre resuelta en noviembre</observaciones>
+    <seguimiento/>
+  </Adopcion>
+</Adopciones>

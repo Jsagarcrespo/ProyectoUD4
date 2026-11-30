@@ -1,8 +1,11 @@
 package org.example;
 
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.MongoException;
 import org.example.dao.AdoptanteDao;
 import org.example.dao.AdopcionDao;
+import org.example.dao.AnimalDao;
+import org.example.modelos.Animal;
 import org.example.modelos.Adoptante;
 import org.example.modelos.Adopcion;
 
@@ -12,7 +15,10 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.text.SimpleDateFormat;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -47,8 +53,13 @@ public class VentanaAdoptantes extends JFrame {
 
     private AdoptanteDao adoptanteDao;
     private AdopcionDao adopcionDao;
+    private AnimalDao animalDao;
     // Guarda los registros en el mismo orden que el listado.
     private List<Adoptante> registrosMostrados = new ArrayList<>();
+    private String criterioActivo;
+    private String valorActivo;
+    private boolean primeraActivacion = true;
+    private boolean actualizando = false;
 
     private SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
 
@@ -57,6 +68,7 @@ public class VentanaAdoptantes extends JFrame {
 
         adoptanteDao = new AdoptanteDao(db);
         adopcionDao = new AdopcionDao(db);
+        animalDao = new AnimalDao(db);
 
         setTitle("Gestión de adoptantes");
         setContentPane(panelPrincipal);
@@ -76,6 +88,17 @@ public class VentanaAdoptantes extends JFrame {
         lista.setLineWrap(false);
 
         listar();
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowActivated(WindowEvent e) {
+                if (primeraActivacion) {
+                    primeraActivacion = false;
+                } else if (e.getOppositeWindow() == null || e.getOppositeWindow().getOwner() != VentanaAdoptantes.this) {
+                    actualizarListado();
+                }
+            }
+        });
 
         anadirButton.addActionListener(new ActionListener() {
 
@@ -192,10 +215,7 @@ public class VentanaAdoptantes extends JFrame {
                 fecha = formato.format(adoptante.getFechaRegistro());
             }
 
-            String texto = "DNI: " + adoptante.getDni() + " | Nombre: " + adoptante.getNombre()
-                    + " " + adoptante.getApellidos() + " | Teléfono: " + adoptante.getTelefono()
-                    + " | Dirección: " + adoptante.getDireccion() + " | Email: " + adoptante.getEmail()
-                    + " | Registro: " + fecha + " | Preferencias: " + adoptante.getPreferencias();
+            String texto = "DNI: " + adoptante.getDni() + " | Nombre: " + adoptante.getNombre() + " " + adoptante.getApellidos() + " | Teléfono: " + adoptante.getTelefono() + " | Dirección: " + adoptante.getDireccion() + " | Email: " + adoptante.getEmail() + " | Registro: " + fecha + " | Preferencias: " + adoptante.getPreferencias();
 
             // Un registro ocupa una sola línea, aunque tenga saltos de línea.
             lista.append(texto.replace('\r', ' ').replace('\n', ' ') + "\n");
@@ -205,57 +225,51 @@ public class VentanaAdoptantes extends JFrame {
 
     // LISTAR TODOS LOS ADOPTANTES
     private void listar() {
-
-        // Una nueva consulta invalida la seleccion anterior.
-        // Limpiar no borra los campos del buscador.
+        criterioActivo = null;
         limpiar();
-
         try {
-
             mostrarAdoptantes(adoptanteDao.listar());
-
+            setTitle("Gestión de adoptantes");
         } catch (Exception e) {
-
+            mostrarAdoptantes(new ArrayList<>());
             mostrarError(e);
         }
     }
 
+    // Refrescar al regresar desde otra ventana, sin borrar datos que se estén editando.
+    private void actualizarListado() {
+        if (actualizando) {
+            return;
+        }
+        actualizando = true;
+        try {
+            if (criterioActivo == null) {
+                mostrarAdoptantes(adoptanteDao.listar());
+            } else {
+                mostrarAdoptantes(consultar(criterioActivo, valorActivo));
+            }
+            setTitle("Gestión de adoptantes");
+            // Si el registro seleccionado ha sido eliminado, no conservar su ID.
+            if (!dniField.isEditable() && adoptanteDao.find(dniField.getText().trim()) == null) {
+                limpiar();
+                setTitle("Gestión de adoptantes - El registro seleccionado ya no existe");
+            }
+        } catch (Exception e) {
+            mostrarAdoptantes(new ArrayList<>());
+            // Sin popup automático: evita un bucle de ventanas al recuperar el foco.
+            setTitle("Gestión de adoptantes - Error al actualizar el listado");
+        } finally {
+            actualizando = false;
+        }
+    }
+
     // RECOGER LOS DATOS DE LA VENTANA
-    private Adoptante recogerDatos() throws Exception {
-
-        String dni = dniField.getText().trim().toUpperCase();
-        String nombre = nombreField.getText().trim();
-        String apellidos = apellidosField.getText().trim();
-        String telefono = telefonoField.getText().trim();
-        String direccion = direccionField.getText().trim();
-        String email = emailField.getText().trim();
+    private Adoptante recogerDatos() throws ParseException {
         String fecha = fechaRegistroField.getText().trim();
-
-        // Comprobamos que no haya campos vacíos.
-        if (dni.isEmpty() || nombre.isEmpty() || apellidos.isEmpty() || telefono.isEmpty() || direccion.isEmpty() || email.isEmpty() || fecha.isEmpty()) {
-
-            throw new IllegalArgumentException("Rellena todos los campos");
-        }
-
-        // Comprobamos el formato básico del DNI o NIE.
-        if (!dni.matches("[0-9]{8}[A-Z]|[XYZ][0-9]{7}[A-Z]")) {
-
-            throw new IllegalArgumentException("Formato de DNI o NIE incorrecto");
-        }
-
-        if (!email.contains("@")) {
-
-            throw new IllegalArgumentException("El email no es válido");
-        }
-
         if (!fecha.matches("\\d{2}/\\d{2}/\\d{4}")) {
-
-            throw new IllegalArgumentException("Introduce la fecha en formato dd/MM/yyyy");
+            throw new IllegalArgumentException("Introduce la fecha de registro en formato dd/MM/yyyy");
         }
-
-        Date fechaRegistro = formato.parse(fecha);
-
-        return new Adoptante(dni, nombre, apellidos, telefono, direccion, email, fechaRegistro);
+        return new Adoptante(dniField.getText().trim().toUpperCase(), nombreField.getText().trim(), apellidosField.getText().trim(), telefonoField.getText().trim(), direccionField.getText().trim(), emailField.getText().trim(), formato.parse(fecha));
     }
 
     // AÑADIR ADOPTANTE
@@ -269,7 +283,6 @@ public class VentanaAdoptantes extends JFrame {
 
             JOptionPane.showMessageDialog(this, "Adoptante añadido correctamente");
 
-            limpiar();
             listar();
 
         } catch (Exception e) {
@@ -284,11 +297,6 @@ public class VentanaAdoptantes extends JFrame {
         try {
 
             Adoptante adoptante = recogerDatos();
-
-            if (adoptanteDao.find(adoptante.getDni()) == null) {
-
-                throw new IllegalArgumentException("El adoptante no existe");
-            }
 
             adoptanteDao.update(adoptante);
 
@@ -309,15 +317,13 @@ public class VentanaAdoptantes extends JFrame {
 
             Adoptante adoptante = obtenerAdoptante();
 
-            int respuesta = JOptionPane.showConfirmDialog(this, "¿Quieres eliminar este adoptante?", "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
+            int respuesta = JOptionPane.showConfirmDialog(this, "¿Quieres eliminar a " + adoptante.getNombre() + " " + adoptante.getApellidos() + " (" + adoptante.getDni() + ")?\nSe eliminarán también sus preferencias.", "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
 
             if (respuesta == JOptionPane.YES_OPTION) {
 
                 adoptanteDao.delete(adoptante.getDni());
 
                 JOptionPane.showMessageDialog(this, "Adoptante eliminado correctamente");
-
-                limpiar();
 
                 listar();
             }
@@ -330,67 +336,63 @@ public class VentanaAdoptantes extends JFrame {
 
     // BUSCAR ADOPTANTES
     private void buscar() {
-
-        // Una nueva consulta invalida la seleccion anterior.
-        // Limpiar no borra los campos del buscador.
         limpiar();
-
         try {
-
             String criterio = (String) criterioComboBox.getSelectedItem();
-
             String valor = buscarField.getText().trim();
-
             if (valor.isEmpty()) {
-
                 throw new IllegalArgumentException("Introduce un valor para buscar");
             }
-
-            List<Adoptante> adoptantes = new ArrayList<>();
-
-            switch (criterio) {
-
-                case "DNI":
-
-                    Adoptante adoptante = adoptanteDao.find(valor.toUpperCase());
-
-                    if (adoptante != null) {
-
-                        adoptantes.add(adoptante);
-                    }
-
-                    break;
-
-                case "Nombre":
-
-                    adoptantes = adoptanteDao.buscarPorNombre(valor);
-
-                    break;
-
-                case "Apellidos":
-
-                    adoptantes = adoptanteDao.buscarPorApellidos(valor);
-
-                    break;
-
-                case "Preferencia":
-
-                    adoptantes = adoptanteDao.buscarPorPreferencia(valor);
-
-                    break;
-            }
-
-            mostrarAdoptantes(adoptantes);
-
-            if (adoptantes.isEmpty()) {
-
+            List<Adoptante> resultado = consultar(criterio, valor);
+            criterioActivo = criterio;
+            valorActivo = valor;
+            mostrarAdoptantes(resultado);
+            setTitle("Gestión de adoptantes");
+            if (resultado.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "No se han encontrado adoptantes");
             }
-
         } catch (Exception e) {
-
+            criterioActivo = null;
+            mostrarAdoptantes(new ArrayList<>());
             mostrarError(e);
         }
+    }
+
+    private List<Adoptante> consultar(String criterio, String valor) {
+        List<Adoptante> adoptantes = new ArrayList<>();
+
+        switch (criterio) {
+
+            case "DNI":
+
+                Adoptante adoptante = adoptanteDao.find(valor.toUpperCase());
+
+                if (adoptante != null) {
+
+                    adoptantes.add(adoptante);
+                }
+
+                break;
+
+            case "Nombre":
+
+                adoptantes = adoptanteDao.buscarPorNombre(valor);
+
+                break;
+
+            case "Apellidos":
+
+                adoptantes = adoptanteDao.buscarPorApellidos(valor);
+
+                break;
+
+            case "Preferencia":
+
+                adoptantes = adoptanteDao.buscarPorPreferencia(valor);
+
+                break;
+        }
+        return adoptantes;
     }
 
     // SELECCIONAR ADOPTANTE DEL LISTADO
@@ -417,8 +419,7 @@ public class VentanaAdoptantes extends JFrame {
 
                 if (adoptante != null) {
 
-                    lista.select(lista.getLineStartOffset(fila),
-                            lista.getLineEndOffset(fila));
+                    lista.select(lista.getLineStartOffset(fila), lista.getLineEndOffset(fila));
 
                     dniField.setText(adoptante.getDni());
                     nombreField.setText(adoptante.getNombre());
@@ -438,6 +439,10 @@ public class VentanaAdoptantes extends JFrame {
 
                     // El DNI es el identificador del documento.
                     dniField.setEditable(false);
+                } else {
+                    limpiar();
+                    actualizarListado();
+                    JOptionPane.showMessageDialog(this, "El registro seleccionado ya no existe");
                 }
             }
 
@@ -483,11 +488,11 @@ public class VentanaAdoptantes extends JFrame {
                 throw new IllegalArgumentException("La preferencia está vacía");
             }
 
-            if (adoptante.getPreferencias() != null && adoptante.getPreferencias().contains(preferencia)) {
-
-                throw new IllegalArgumentException("La preferencia ya existe");
+            for (String existente : adoptante.getPreferencias()) {
+                if (preferencia.equalsIgnoreCase(existente)) {
+                    throw new IllegalArgumentException("La preferencia ya existe");
+                }
             }
-
             adoptanteDao.anadirPreferencia(adoptante.getDni(), preferencia);
 
             JOptionPane.showMessageDialog(this, "Preferencia añadida correctamente");
@@ -579,18 +584,22 @@ public class VentanaAdoptantes extends JFrame {
 
             if (adopciones.isEmpty()) {
 
-                JOptionPane.showMessageDialog(this, "No tiene solicitudes ni adopciones");
+                JOptionPane.showMessageDialog(this, "No hay solicitudes ni resoluciones de " + adoptante.getNombre() + " entre " + inicio + " y " + fin);
 
                 return;
             }
 
             StringBuilder texto = new StringBuilder();
-
+            texto.append("Adoptante: ").append(adoptante.getNombre()).append(" ").append(adoptante.getApellidos()).append("\n");
+            texto.append("DNI: ").append(adoptante.getDni()).append("\n");
+            texto.append("Periodo: ").append(inicio).append(" - ").append(fin).append("\n");
+            texto.append("Solicitudes o resoluciones en el periodo: ").append(adopciones.size()).append("\n\n");
             for (Adopcion adopcion : adopciones) {
 
                 texto.append("ID adopción: ").append(adopcion.getId()).append("\n");
 
-                texto.append("ID animal: ").append(adopcion.getIdAnimal()).append("\n");
+                Animal animal = animalDao.find(adopcion.getIdAnimal());
+                texto.append("Animal: ").append(animal == null ? "No encontrado" : animal.getNombre()).append(" (ID ").append(adopcion.getIdAnimal()).append(")\n");
 
                 texto.append("Estado: ").append(adopcion.getEstado()).append("\n");
 
@@ -599,20 +608,22 @@ public class VentanaAdoptantes extends JFrame {
                     texto.append("Fecha solicitud: ").append(formato.format(adopcion.getFechaSolicitud())).append("\n");
                 }
 
-                if (adopcion.getFechaResolucion() != null) {
+                texto.append("Fecha resolución: ").append(adopcion.getFechaResolucion() == null ? "Sin resolver" : formato.format(adopcion.getFechaResolucion())).append("\n");
 
-                    texto.append("Fecha resolución: ").append(formato.format(adopcion.getFechaResolucion())).append("\n");
+                String observaciones = adopcion.getObservaciones();
+                if (observaciones == null || observaciones.isBlank()) {
+                    observaciones = "Sin información";
                 }
-
-                texto.append("Observaciones: ").append(adopcion.getObservaciones()).append("\n");
+                texto.append("Observaciones: ").append(observaciones).append("\n");
 
                 texto.append("--------------------\n");
             }
 
-            JTextArea area = new JTextArea(texto.toString(), 15, 45);
-
+            JTextArea area = new JTextArea(texto.toString(), 20, 55);
             area.setEditable(false);
-
+            area.setLineWrap(true);
+            area.setWrapStyleWord(true);
+            area.setCaretPosition(0);
             JOptionPane.showMessageDialog(this, new JScrollPane(area), "Solicitudes y adopciones", JOptionPane.INFORMATION_MESSAGE);
 
         } catch (Exception e) {
@@ -639,8 +650,18 @@ public class VentanaAdoptantes extends JFrame {
 
     // MOSTRAR ERRORES
     private void mostrarError(Exception e) {
-
-        JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        String mensaje = e.getMessage();
+        if (e instanceof NumberFormatException) {
+            mensaje = "Introduce un número entero válido";
+        } else if (e instanceof ParseException) {
+            mensaje = "Introduce una fecha válida (dd/MM/yyyy)";
+        } else if (e instanceof MongoException) {
+            mensaje = "Error al acceder a MongoDB. Comprueba la conexión";
+        }
+        if (mensaje == null) {
+            mensaje = "Se ha producido un error";
+        }
+        JOptionPane.showMessageDialog(this, mensaje, "Error", JOptionPane.ERROR_MESSAGE);
     }
 
 

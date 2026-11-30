@@ -149,6 +149,10 @@ public class Animal {
             throw new IllegalArgumentException("La fecha de ingreso es obligatoria");
         }
 
+        if (fechaIngreso.after(new Date())) {
+            throw new IllegalArgumentException("La fecha de ingreso no puede ser futura");
+        }
+
         // Comprobamos los estados que permite el enunciado.
         if (!"disponible".equals(estado) && !"reservado".equals(estado) && !"adoptado".equals(estado) && !"en tratamiento".equals(estado)) {
 

@@ -1,0 +1,85 @@
+[
+  {
+    "id": 1,
+    "nombre": "Luna",
+    "especie": "Perro",
+    "raza": "Mestizo",
+    "edad": 2,
+    "sexo": "Hembra",
+    "descripcion": "Tranquila y cariñosa",
+    "fechaIngreso": "Oct 1, 2025, 12:00:00 AM",
+    "estado": "adoptado",
+    "historialMedico": [
+      {
+        "fecha": "Oct 2, 2025, 12:00:00 AM",
+        "descripcion": "Revisión general"
+      },
+      {
+        "fecha": "Oct 5, 2025, 12:00:00 AM",
+        "descripcion": "Vacunación y desparasitación"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "nombre": "Rocky",
+    "especie": "PERRO",
+    "raza": "Mestizo",
+    "edad": 3,
+    "sexo": "Macho",
+    "descripcion": "Sociable y juguetón",
+    "fechaIngreso": "Oct 1, 2025, 12:00:00 AM",
+    "estado": "adoptado",
+    "historialMedico": [
+      {
+        "fecha": "Oct 3, 2025, 12:00:00 AM",
+        "descripcion": "Vacunación"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "nombre": "Nube",
+    "especie": "Gato",
+    "raza": "Europeo",
+    "edad": 1,
+    "sexo": "Hembra",
+    "descripcion": "En recuperación",
+    "fechaIngreso": "Sep 1, 2025, 12:00:00 AM",
+    "estado": "en tratamiento",
+    "historialMedico": [
+      {
+        "fecha": "Sep 2, 2025, 12:00:00 AM",
+        "descripcion": "Revisión veterinaria"
+      },
+      {
+        "fecha": "Oct 15, 2025, 12:00:00 AM",
+        "descripcion": "Control de recuperación"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "nombre": "Toby",
+    "especie": "Perro",
+    "raza": "Labrador",
+    "edad": 4,
+    "sexo": "Macho",
+    "descripcion": "Activo y obediente",
+    "fechaIngreso": "Sep 15, 2025, 12:00:00 AM",
+    "estado": "disponible",
+    "historialMedico": []
+  },
+  {
+    "id": 5,
+    "nombre": "Mia",
+    "especie": "Gato",
+    "raza": "Siamés",
+    "edad": 2,
+    "sexo": "Hembra",
+    "descripcion": "Reservada para una futura solicitud",
+    "fechaIngreso": "Sep 20, 2025, 12:00:00 AM",
+    "estado": "reservado",
+    "historialMedico": []
+  }
+]

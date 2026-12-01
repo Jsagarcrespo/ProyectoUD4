@@ -497,6 +497,7 @@ public class VentanaAnimales extends JFrame {
     // CONSULTAR HISTORIAL MÉDICO
     private void verHistorial() {
         try {
+            //Cuando seleccionas un animal y pulsas Ver historial, el programa recupera el animal de MongoDB y obtiene su lista de registros:
             int id = leerId(idField.getText().trim());
             Animal animal = animalDao.find(id);
             if (animal == null) {
@@ -509,6 +510,7 @@ public class VentanaAnimales extends JFrame {
                 texto.append("No hay registros médicos");
             }
             int numero = 1;
+            //Después recorre los registros con un bucle for, prepara el texto y lo muestra mediante un JTextArea dentro de un JOptionPane.
             for (Document registro : historial) {
                 texto.append("Registro médico ").append(numero++).append("\n");
                 if (registro != null) {
@@ -561,6 +563,7 @@ public class VentanaAnimales extends JFrame {
 
             // Creamos un documento que se guardará
             // dentro del array historialMedico.
+            //Luego en animalDAO se usa $push y se añade un nuevo elemento al array sin eliminar los registros anteriores
             Document registro = new Document("fecha", new Date()).append("descripcion", descripcion.trim());
 
             animalDao.anadirRegistroMedico(id, registro);

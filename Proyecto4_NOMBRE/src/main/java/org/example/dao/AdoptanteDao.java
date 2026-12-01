@@ -109,6 +109,7 @@ public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
                 return; // Ya existe: no duplicamos la preferencia.
             }
         }
+        //Para añadir una preferencia utilizas $addToSet:
         Document cambios = new Document("$addToSet", new Document("preferencias", preferencia.trim()));
 
         actualizar(dni, cambios);

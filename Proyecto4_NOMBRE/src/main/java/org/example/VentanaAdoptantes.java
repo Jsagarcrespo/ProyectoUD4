@@ -571,7 +571,7 @@ public class VentanaAdoptantes extends JFrame {
                 throw new IllegalArgumentException("Intervalo incorrecto");
             }
 
-// INCLUIR TODO EL ULTIMO DIA
+        // INCLUIR TODO EL ULTIMO DIA
             Calendar calendario = Calendar.getInstance();
 
             calendario.setTime(hasta);
@@ -580,6 +580,7 @@ public class VentanaAdoptantes extends JFrame {
 
             hasta = calendario.getTime();
 
+            //En AdopcionDao.java se realiza la búsqueda en MongoDB utilizando estos operadores:
             List<Adopcion> adopciones = adopcionDao.buscarPorAdoptanteYFecha(adoptante.getDni(), desde, hasta);
 
             if (adopciones.isEmpty()) {

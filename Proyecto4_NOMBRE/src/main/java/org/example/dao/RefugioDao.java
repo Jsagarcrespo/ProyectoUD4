@@ -26,7 +26,16 @@ public class RefugioDao extends dao<Refugio> implements IRefugioDao {
     // Convierte los atributos del objeto en campos BSON. No incluye el identificador ni los arrays gestionados por separado, si existen.
     private Document prepararDatos(Refugio refugio) {
 
-        return new Document("nombre", refugio.getNombre()).append("razonSocial", refugio.getRazonSocial()).append("cif", refugio.getCif()).append("direccion", refugio.getDireccion()).append("telefono", refugio.getTelefono()).append("email", refugio.getEmail()).append("fechaApertura", refugio.getFechaApertura());
+        Document documento = new Document();
+        documento.put("nombre", refugio.getNombre());
+        documento.put("razonSocial", refugio.getRazonSocial());
+        documento.put("cif", refugio.getCif());
+        documento.put("direccion", refugio.getDireccion());
+        documento.put("telefono", refugio.getTelefono());
+        documento.put("email", refugio.getEmail());
+        documento.put("fechaApertura", refugio.getFechaApertura());
+
+        return documento;
     }
 
     @Override

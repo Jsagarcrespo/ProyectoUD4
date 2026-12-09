@@ -3,13 +3,10 @@ package org.example;
 import com.mongodb.client.MongoDatabase;
 import com.thoughtworks.xstream.XStream;
 import com.thoughtworks.xstream.converters.collections.MapConverter;
-
 import org.bson.Document;
-
 import org.example.dao.AnimalDao;
 import org.example.dao.AdoptanteDao;
 import org.example.dao.AdopcionDao;
-
 import org.example.modelos.Animal;
 import org.example.modelos.Adoptante;
 import org.example.modelos.Adopcion;
@@ -18,11 +15,15 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
-/** Exporta entidades del refugio a XML, agrupando cada lista bajo un elemento raíz. */
+/**
+ * Exporta entidades del refugio a XML, agrupando cada lista bajo un elemento raíz.
+ */
 // Lee los objetos desde MongoDB y los transforma a XML usando XStream y las clases Lista.
 public class ExportarXml {
 
-    /** Convierte todos los animales y los guarda bajo el elemento raíz {@code Animales}. */
+    /**
+     * Convierte todos los animales y los guarda bajo el elemento raíz {@code Animales}.
+     */
     // Recupera todos los animales, incluidos sus historiales, y los escribe en el fichero de exportación.
     public static void exportarAnimales(MongoDatabase db) throws IOException {
 
@@ -56,7 +57,9 @@ public class ExportarXml {
         }
     }
 
-    /** Convierte todos los adoptantes y los guarda bajo el elemento raíz {@code Adoptantes}. */
+    /**
+     * Convierte todos los adoptantes y los guarda bajo el elemento raíz {@code Adoptantes}.
+     */
     // Recupera todos los adoptantes, incluidas sus preferencias, y los escribe en el fichero de exportación.
     public static void exportarAdoptantes(MongoDatabase db) throws IOException {
 
@@ -87,7 +90,9 @@ public class ExportarXml {
         }
     }
 
-    /** Convierte las solicitudes y las guarda bajo el elemento raíz {@code Adopciones}. */
+    /**
+     * Convierte las solicitudes y las guarda bajo el elemento raíz {@code Adopciones}.
+     */
     // Recupera todas las adopciones, incluidos sus seguimientos, y las escribe en el fichero de exportación.
     public static void exportarAdopciones(MongoDatabase db) throws IOException {
 

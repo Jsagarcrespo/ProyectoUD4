@@ -105,9 +105,7 @@ public class VentanaRefugio extends JFrame {
             // Desactiva las fechas flexibles: por ejemplo, 31/02 no se convierte en una fecha de marzo.
             formato.setLenient(false);
             Date fechaApertura = formato.parse(fecha);
-            Refugio refugio = new Refugio(nombreField.getText().trim(), razonSocialField.getText().trim(),
-                    cifField.getText().trim().toUpperCase(), direccionField.getText().trim(),
-                    telefonoField.getText().trim(), emailField.getText().trim(), fechaApertura);
+            Refugio refugio = new Refugio(nombreField.getText().trim(), razonSocialField.getText().trim(), cifField.getText().trim().toUpperCase(), direccionField.getText().trim(), telefonoField.getText().trim(), emailField.getText().trim(), fechaApertura);
             if (refugioDao.find() == null) {
                 refugioDao.create(refugio);
             } else {

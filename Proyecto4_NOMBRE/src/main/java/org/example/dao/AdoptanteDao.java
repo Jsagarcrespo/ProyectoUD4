@@ -36,7 +36,15 @@ public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
     // Convierte los atributos del objeto en campos BSON. No incluye el identificador ni los arrays gestionados por separado, si existen.
     private Document prepararDatos(Adoptante adoptante) {
 
-        return new Document("nombre", adoptante.getNombre()).append("apellidos", adoptante.getApellidos()).append("telefono", adoptante.getTelefono()).append("direccion", adoptante.getDireccion()).append("email", adoptante.getEmail()).append("fechaRegistro", adoptante.getFechaRegistro());
+        Document documento = new Document();
+        documento.put("nombre", adoptante.getNombre());
+        documento.put("apellidos", adoptante.getApellidos());
+        documento.put("telefono", adoptante.getTelefono());
+        documento.put("direccion", adoptante.getDireccion());
+        documento.put("email", adoptante.getEmail());
+        documento.put("fechaRegistro", adoptante.getFechaRegistro());
+
+        return documento;
     }
 
     @Override
@@ -169,6 +177,10 @@ public class AdoptanteDao extends dao<Adoptante> implements IAdoptanteDao {
     public List<Adoptante> buscarPorPreferencia(String preferencia) {
 
         // Los símbolos ^ y $ delimitan el texto completo y la opción i ignora mayúsculas.
-        return buscar(new Document("preferencias", new Document("$regex", "^" + Pattern.quote(preferencia.trim()) + "$").append("$options", "i")));
+        String expresion = "^" + Pattern.quote(preferencia.trim()) + "$";
+        Document condicion = new Document("$regex", expresion);
+        condicion.put("$options", "i");
+        Document filtro = new Document("preferencias", condicion);
+        return buscar(filtro);
     }
 }

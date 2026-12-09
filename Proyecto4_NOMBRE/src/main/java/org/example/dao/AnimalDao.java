@@ -35,7 +35,17 @@ public class AnimalDao extends dao<Animal> implements IAnimalDao {
     // Convierte los atributos del objeto en campos BSON. No incluye el identificador ni los arrays gestionados por separado, si existen.
     private Document prepararDatos(Animal animal) {
 
-        return new Document("nombre", animal.getNombre()).append("especie", animal.getEspecie()).append("raza", animal.getRaza()).append("edad", animal.getEdad()).append("sexo", animal.getSexo()).append("descripcion", animal.getDescripcion()).append("fechaIngreso", animal.getFechaIngreso()).append("estado", animal.getEstado());
+        Document documento = new Document();
+        documento.put("nombre", animal.getNombre());
+        documento.put("especie", animal.getEspecie());
+        documento.put("raza", animal.getRaza());
+        documento.put("edad", animal.getEdad());
+        documento.put("sexo", animal.getSexo());
+        documento.put("descripcion", animal.getDescripcion());
+        documento.put("fechaIngreso", animal.getFechaIngreso());
+        documento.put("estado", animal.getEstado());
+
+        return documento;
     }
 
     // Una adopción aprobada implica estado "adoptado", y ese estado no puede quedar sin adopción.
@@ -180,7 +190,11 @@ public class AnimalDao extends dao<Animal> implements IAnimalDao {
     public List<Animal> buscarPorEspecie(String especie) {
 
         // Los símbolos ^ y $ delimitan el texto completo y la opción i ignora mayúsculas.
-        return buscar(new Document("especie", new Document("$regex", "^" + Pattern.quote(especie.trim()) + "$").append("$options", "i")));
+        String expresion = "^" + Pattern.quote(especie.trim()) + "$";
+        Document condicion = new Document("$regex", expresion);
+        condicion.put("$options", "i");
+        Document filtro = new Document("especie", condicion);
+        return buscar(filtro);
     }
 
     @Override
@@ -188,7 +202,11 @@ public class AnimalDao extends dao<Animal> implements IAnimalDao {
     public List<Animal> buscarPorRaza(String raza) {
 
         // Los símbolos ^ y $ delimitan el texto completo y la opción i ignora mayúsculas.
-        return buscar(new Document("raza", new Document("$regex", "^" + Pattern.quote(raza.trim()) + "$").append("$options", "i")));
+        String expresion = "^" + Pattern.quote(raza.trim()) + "$";
+        Document condicion = new Document("$regex", expresion);
+        condicion.put("$options", "i");
+        Document filtro = new Document("raza", condicion);
+        return buscar(filtro);
     }
 
     @Override

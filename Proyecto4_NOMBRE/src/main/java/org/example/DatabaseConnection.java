@@ -11,7 +11,9 @@ public class DatabaseConnection implements AutoCloseable {
     private MongoClient mongo;
     private MongoDatabase db;
 
-    /** Abre la base de datos MongoDB predeterminada de la aplicación. */
+    /**
+     * Abre la base de datos MongoDB predeterminada de la aplicación.
+     */
     // Constructor: usa refugio por defecto o configura el cliente local si se recibe otro nombre de base.
     public DatabaseConnection() {
 
@@ -31,21 +33,24 @@ public class DatabaseConnection implements AutoCloseable {
                 // Tiempo máximo para establecer la conexión de red.
                 .connectTimeout(3000)
                 // Tiempo de espera de las operaciones de red; no convierte la consulta en asíncrona.
-                .socketTimeout(5000)
-                .build();
+                .socketTimeout(5000).build();
         mongo = new MongoClient(new ServerAddress("localhost", 27017), opciones);
 
         db = mongo.getDatabase(nombreBD);
     }
 
-    /** Devuelve la base seleccionada para que los DAO y las ventanas ejecuten consultas. */
+    /**
+     * Devuelve la base seleccionada para que los DAO y las ventanas ejecuten consultas.
+     */
     // Getters devuelven atributos y setters permiten cambiar sus valores. No guardan nada por sí solos en MongoDB.
     public MongoDatabase getDatabase() {
 
         return db;
     }
 
-    /** Cierra el cliente MongoDB y libera los recursos de red asociados. */
+    /**
+     * Cierra el cliente MongoDB y libera los recursos de red asociados.
+     */
     @Override
     // Libera la conexión y los recursos de red cuando ya no se necesitan.
     public void close() {

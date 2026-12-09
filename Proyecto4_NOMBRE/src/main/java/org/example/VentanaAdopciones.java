@@ -235,10 +235,7 @@ public class VentanaAdopciones extends JFrame {
                 fechaResolucion = formato.format(adopcion.getFechaResolucion());
             }
 
-            String texto = "ID: " + adopcion.getId() + " | Animal: " + adopcion.getIdAnimal()
-                    + " | Adoptante: " + adopcion.getDniAdoptante()
-                    + " | Solicitud: " + fechaSolicitud + " | Resolución: " + fechaResolucion
-                    + " | Estado: " + adopcion.getEstado() + " | Observaciones: " + mostrarTexto(adopcion.getObservaciones());
+            String texto = "ID: " + adopcion.getId() + " | Animal: " + adopcion.getIdAnimal() + " | Adoptante: " + adopcion.getDniAdoptante() + " | Solicitud: " + fechaSolicitud + " | Resolución: " + fechaResolucion + " | Estado: " + adopcion.getEstado() + " | Observaciones: " + mostrarTexto(adopcion.getObservaciones());
 
             // Un registro ocupa una sola línea, aunque tenga saltos de línea.
             lista.append(texto.replace('\r', ' ').replace('\n', ' ') + "\n");
@@ -312,9 +309,7 @@ public class VentanaAdopciones extends JFrame {
         if (!fechaResolucionField.getText().trim().isEmpty()) {
             fechaResolucion = leerFecha(fechaResolucionField.getText().trim());
         }
-        return new Adopcion(id, idAnimal, dniAdoptanteField.getText().trim().toUpperCase(),
-                fechaSolicitud, fechaResolucion, (String) estadoComboBox.getSelectedItem(),
-                observacionesField.getText().trim());
+        return new Adopcion(id, idAnimal, dniAdoptanteField.getText().trim().toUpperCase(), fechaSolicitud, fechaResolucion, (String) estadoComboBox.getSelectedItem(), observacionesField.getText().trim());
     }
 
     // AÑADIR ADOPCIÓN
@@ -500,53 +495,54 @@ public class VentanaAdopciones extends JFrame {
             // Obtiene el número de línea a partir de esa posición; la primera línea es la 0.
             int fila = lista.getLineOfOffset(posicion);
 
-            if (fila >= 0 && fila < registrosMostrados.size()) {
-
-                int id = registrosMostrados.get(fila).getId();
-
-                Adopcion adopcion = adopcionDao.find(id);
-
-                if (adopcion != null) {
-
-                    // Resalta la línea seleccionada para que el usuario vea qué registro está editando.
-                    lista.select(lista.getLineStartOffset(fila),
-                            lista.getLineEndOffset(fila));
-
-                    idField.setText(String.valueOf(adopcion.getId()));
-
-                    idAnimalField.setText(String.valueOf(adopcion.getIdAnimal()));
-
-                    dniAdoptanteField.setText(adopcion.getDniAdoptante());
-
-                    estadoComboBox.setSelectedItem(adopcion.getEstado());
-
-                    observacionesField.setText(adopcion.getObservaciones());
-
-                    if (adopcion.getFechaSolicitud() != null) {
-
-                        fechaSolicitudField.setText(formato.format(adopcion.getFechaSolicitud()));
-
-                    } else {
-
-                        fechaSolicitudField.setText("");
-                    }
-
-                    if (adopcion.getFechaResolucion() != null) {
-
-                        fechaResolucionField.setText(formato.format(adopcion.getFechaResolucion()));
-
-                    } else {
-
-                        fechaResolucionField.setText("");
-                    }
-
-                    idField.setEditable(false);
-                } else {
-                    limpiar();
-                    actualizarListado();
-                    JOptionPane.showMessageDialog(this, "El registro seleccionado ya no existe");
-                }
+            if (fila < 0 || fila >= registrosMostrados.size()) {
+                return;
             }
+
+            int id = registrosMostrados.get(fila).getId();
+
+            Adopcion adopcion = adopcionDao.find(id);
+
+            // Si el registro fue eliminado desde otra ventana, no rellenamos sus campos.
+            if (adopcion == null) {
+                limpiar();
+                actualizarListado();
+                JOptionPane.showMessageDialog(this, "El registro seleccionado ya no existe");
+                return;
+            }
+
+            // Resalta la línea seleccionada para que el usuario vea qué registro está editando.
+            lista.select(lista.getLineStartOffset(fila), lista.getLineEndOffset(fila));
+
+            idField.setText(String.valueOf(adopcion.getId()));
+
+            idAnimalField.setText(String.valueOf(adopcion.getIdAnimal()));
+
+            dniAdoptanteField.setText(adopcion.getDniAdoptante());
+
+            estadoComboBox.setSelectedItem(adopcion.getEstado());
+
+            observacionesField.setText(adopcion.getObservaciones());
+
+            if (adopcion.getFechaSolicitud() != null) {
+
+                fechaSolicitudField.setText(formato.format(adopcion.getFechaSolicitud()));
+
+            } else {
+
+                fechaSolicitudField.setText("");
+            }
+
+            if (adopcion.getFechaResolucion() != null) {
+
+                fechaResolucionField.setText(formato.format(adopcion.getFechaResolucion()));
+
+            } else {
+
+                fechaResolucionField.setText("");
+            }
+
+            idField.setEditable(false);
 
         } catch (Exception ex) {
 
@@ -577,29 +573,17 @@ public class VentanaAdopciones extends JFrame {
             Adopcion adopcion = obtenerAdopcion();
             Animal animal = animalDao.find(adopcion.getIdAnimal());
             Adoptante adoptante = adoptanteDao.find(adopcion.getDniAdoptante());
-            String texto = "ADOPCIÓN Nº " + adopcion.getId() + "\nEstado: " + adopcion.getEstado()
-                    + "\nSolicitud: " + mostrarFecha(adopcion.getFechaSolicitud())
-                    + "\nResolución: " + mostrarFecha(adopcion.getFechaResolucion())
-                    + "\nObservaciones: " + mostrarTexto(adopcion.getObservaciones()) + "\n\nDATOS DEL ANIMAL\n";
+            String texto = "ADOPCIÓN Nº " + adopcion.getId() + "\nEstado: " + adopcion.getEstado() + "\nSolicitud: " + mostrarFecha(adopcion.getFechaSolicitud()) + "\nResolución: " + mostrarFecha(adopcion.getFechaResolucion()) + "\nObservaciones: " + mostrarTexto(adopcion.getObservaciones()) + "\n\nDATOS DEL ANIMAL\n";
             if (animal == null) {
                 texto += "No se encuentra el animal ID " + adopcion.getIdAnimal() + "\n";
             } else {
-                texto += "ID: " + animal.getId() + "\nNombre: " + animal.getNombre()
-                        + "\nEspecie: " + animal.getEspecie() + "\nRaza: " + animal.getRaza()
-                        + "\nEdad: " + animal.getEdad() + "\nSexo: " + animal.getSexo()
-                        + "\nDescripción: " + mostrarTexto(animal.getDescripcion())
-                        + "\nFecha de ingreso: " + mostrarFecha(animal.getFechaIngreso())
-                        + "\nEstado: " + animal.getEstado() + "\nRegistros médicos: " + animal.getHistorialMedico().size() + "\n";
+                texto += "ID: " + animal.getId() + "\nNombre: " + animal.getNombre() + "\nEspecie: " + animal.getEspecie() + "\nRaza: " + animal.getRaza() + "\nEdad: " + animal.getEdad() + "\nSexo: " + animal.getSexo() + "\nDescripción: " + mostrarTexto(animal.getDescripcion()) + "\nFecha de ingreso: " + mostrarFecha(animal.getFechaIngreso()) + "\nEstado: " + animal.getEstado() + "\nRegistros médicos: " + animal.getHistorialMedico().size() + "\n";
             }
             texto += "\nDATOS DEL ADOPTANTE\n";
             if (adoptante == null) {
                 texto += "No se encuentra el adoptante " + adopcion.getDniAdoptante();
             } else {
-                texto += "DNI: " + adoptante.getDni() + "\nNombre: " + adoptante.getNombre()
-                        + "\nApellidos: " + adoptante.getApellidos() + "\nTeléfono: " + adoptante.getTelefono()
-                        + "\nDirección: " + adoptante.getDireccion() + "\nEmail: " + adoptante.getEmail()
-                        + "\nFecha de registro: " + mostrarFecha(adoptante.getFechaRegistro())
-                        + "\nPreferencias: " + adoptante.getPreferencias();
+                texto += "DNI: " + adoptante.getDni() + "\nNombre: " + adoptante.getNombre() + "\nApellidos: " + adoptante.getApellidos() + "\nTeléfono: " + adoptante.getTelefono() + "\nDirección: " + adoptante.getDireccion() + "\nEmail: " + adoptante.getEmail() + "\nFecha de registro: " + mostrarFecha(adoptante.getFechaRegistro()) + "\nPreferencias: " + adoptante.getPreferencias();
             }
             mostrarInformacion("Datos asociados", texto);
         } catch (Exception e) {
@@ -653,9 +637,7 @@ public class VentanaAdopciones extends JFrame {
             Adopcion adopcion = obtenerAdopcion();
             List<Document> seguimiento = adopcion.getSeguimiento();
             // StringBuilder permite ir añadiendo texto con append() sin crear un String nuevo en cada vuelta.
-            StringBuilder texto = new StringBuilder("Adopción nº " + adopcion.getId() + "\nEstado: " + adopcion.getEstado()
-                    + "\nAnimal: " + adopcion.getIdAnimal() + "\nAdoptante: " + adopcion.getDniAdoptante()
-                    + "\nTotal de registros: " + seguimiento.size() + "\n\n");
+            StringBuilder texto = new StringBuilder("Adopción nº " + adopcion.getId() + "\nEstado: " + adopcion.getEstado() + "\nAnimal: " + adopcion.getIdAnimal() + "\nAdoptante: " + adopcion.getDniAdoptante() + "\nTotal de registros: " + seguimiento.size() + "\n\n");
             if (seguimiento.isEmpty()) {
                 texto.append("No hay registros de seguimiento");
             }
@@ -671,8 +653,12 @@ public class VentanaAdopciones extends JFrame {
                     }
                     for (String campo : registro.keySet()) {
                         if (!campo.equals("fecha")) {
-                            texto.append(campo.equals("descripcion") ? "Descripción" : campo);
-                            texto.append(": ").append(registro.get(campo)).append("\n");
+                            // Mostramos también otros campos que pueda tener el documento.
+                            String nombreCampo = campo;
+                            if (campo.equals("descripcion")) {
+                                nombreCampo = "Descripción";
+                            }
+                            texto.append(nombreCampo + ": " + registro.get(campo) + "\n");
                         }
                     }
                 } else {

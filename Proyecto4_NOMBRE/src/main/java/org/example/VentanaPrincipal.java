@@ -167,8 +167,7 @@ public class VentanaPrincipal extends JFrame {
                     JOptionPane.showMessageDialog(VentanaPrincipal.this, scroll, "Metadatos de MongoDB", JOptionPane.INFORMATION_MESSAGE);
 
                     File fichero = new File("ficheros/Metadatos.txt");
-                    if (!fichero.exists() || JOptionPane.showConfirmDialog(VentanaPrincipal.this,
-                            "El fichero ya existe. ¿Deseas sobrescribirlo?", "Exportar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                    if (!fichero.exists() || JOptionPane.showConfirmDialog(VentanaPrincipal.this, "El fichero ya existe. ¿Deseas sobrescribirlo?", "Exportar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
                         GestionMetadatos.exportar(datos);
                         JOptionPane.showMessageDialog(VentanaPrincipal.this, "Metadatos guardados en ficheros/Metadatos.txt");
                     }

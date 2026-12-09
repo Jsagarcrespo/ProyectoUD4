@@ -466,53 +466,55 @@ public class VentanaAnimales extends JFrame {
             // Obtiene el número de línea a partir de esa posición; la primera línea es la 0.
             int fila = lista.getLineOfOffset(posicion);
 
-            if (fila >= 0 && fila < registrosMostrados.size()) {
-
-                int id = registrosMostrados.get(fila).getId();
-
-                Animal animal = animalDao.find(id);
-
-                if (animal != null) {
-
-                    // Resalta la línea seleccionada para que el usuario vea qué registro está editando.
-                    lista.select(lista.getLineStartOffset(fila), lista.getLineEndOffset(fila));
-
-                    idField.setText(String.valueOf(animal.getId()));
-                    nombreField.setText(animal.getNombre());
-                    especieField.setText(animal.getEspecie());
-                    razaField.setText(animal.getRaza());
-                    edadField.setText(String.valueOf(animal.getEdad()));
-                    // Compatibilidad con los valores anteriores de MongoDB.
-                    String sexo = animal.getSexo();
-                    if ("Masculino".equalsIgnoreCase(sexo) || "Macho".equalsIgnoreCase(sexo)) {
-                        sexoComboBox.setSelectedItem("Masculino");
-                    } else if ("Femenino".equalsIgnoreCase(sexo) || "Hembra".equalsIgnoreCase(sexo)) {
-                        sexoComboBox.setSelectedItem("Femenino");
-                    } else {
-                        // El índice -1 significa que el desplegable no tiene ninguna opción seleccionada.
-                        sexoComboBox.setSelectedIndex(-1);
-                    }
-                    descripcionField.setText(animal.getDescripcion());
-
-                    if (animal.getFechaIngreso() != null) {
-
-                        fechaIngresoField.setText(formato.format(animal.getFechaIngreso()));
-
-                    } else {
-
-                        fechaIngresoField.setText("");
-                    }
-
-                    estadoComboBox.setSelectedItem(animal.getEstado());
-
-                    // El identificador no se puede modificar.
-                    idField.setEditable(false);
-                } else {
-                    limpiar();
-                    actualizarListado();
-                    JOptionPane.showMessageDialog(this, "El registro seleccionado ya no existe");
-                }
+            if (fila < 0 || fila >= registrosMostrados.size()) {
+                return;
             }
+
+            int id = registrosMostrados.get(fila).getId();
+
+            Animal animal = animalDao.find(id);
+
+            // Si el registro fue eliminado desde otra ventana, no rellenamos sus campos.
+            if (animal == null) {
+                limpiar();
+                actualizarListado();
+                JOptionPane.showMessageDialog(this, "El registro seleccionado ya no existe");
+                return;
+            }
+
+            // Resalta la línea seleccionada para que el usuario vea qué registro está editando.
+            lista.select(lista.getLineStartOffset(fila), lista.getLineEndOffset(fila));
+
+            idField.setText(String.valueOf(animal.getId()));
+            nombreField.setText(animal.getNombre());
+            especieField.setText(animal.getEspecie());
+            razaField.setText(animal.getRaza());
+            edadField.setText(String.valueOf(animal.getEdad()));
+            // Compatibilidad con los valores anteriores de MongoDB.
+            String sexo = animal.getSexo();
+            if ("Masculino".equalsIgnoreCase(sexo) || "Macho".equalsIgnoreCase(sexo)) {
+                sexoComboBox.setSelectedItem("Masculino");
+            } else if ("Femenino".equalsIgnoreCase(sexo) || "Hembra".equalsIgnoreCase(sexo)) {
+                sexoComboBox.setSelectedItem("Femenino");
+            } else {
+                // El índice -1 significa que el desplegable no tiene ninguna opción seleccionada.
+                sexoComboBox.setSelectedIndex(-1);
+            }
+            descripcionField.setText(animal.getDescripcion());
+
+            if (animal.getFechaIngreso() != null) {
+
+                fechaIngresoField.setText(formato.format(animal.getFechaIngreso()));
+
+            } else {
+
+                fechaIngresoField.setText("");
+            }
+
+            estadoComboBox.setSelectedItem(animal.getEstado());
+
+            // El identificador no se puede modificar.
+            idField.setEditable(false);
 
         } catch (Exception ex) {
 
@@ -550,8 +552,12 @@ public class VentanaAnimales extends JFrame {
                     }
                     for (String campo : registro.keySet()) {
                         if (!campo.equals("fecha")) {
-                            texto.append(campo.equals("descripcion") ? "Descripción" : campo);
-                            texto.append(": ").append(registro.get(campo)).append("\n");
+                            // Mostramos también otros campos que pueda tener el documento.
+                            String nombreCampo = campo;
+                            if (campo.equals("descripcion")) {
+                                nombreCampo = "Descripción";
+                            }
+                            texto.append(nombreCampo + ": " + registro.get(campo) + "\n");
                         }
                     }
                 } else {

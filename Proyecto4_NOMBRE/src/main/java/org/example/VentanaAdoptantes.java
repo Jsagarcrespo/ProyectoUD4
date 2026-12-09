@@ -432,41 +432,43 @@ public class VentanaAdoptantes extends JFrame {
             // Obtiene el número de línea a partir de esa posición; la primera línea es la 0.
             int fila = lista.getLineOfOffset(posicion);
 
-            if (fila >= 0 && fila < registrosMostrados.size()) {
-
-                String dni = registrosMostrados.get(fila).getDni();
-
-                Adoptante adoptante = adoptanteDao.find(dni);
-
-                if (adoptante != null) {
-
-                    // Resalta la línea seleccionada para que el usuario vea qué registro está editando.
-                    lista.select(lista.getLineStartOffset(fila), lista.getLineEndOffset(fila));
-
-                    dniField.setText(adoptante.getDni());
-                    nombreField.setText(adoptante.getNombre());
-                    apellidosField.setText(adoptante.getApellidos());
-                    telefonoField.setText(adoptante.getTelefono());
-                    direccionField.setText(adoptante.getDireccion());
-                    emailField.setText(adoptante.getEmail());
-
-                    if (adoptante.getFechaRegistro() != null) {
-
-                        fechaRegistroField.setText(formato.format(adoptante.getFechaRegistro()));
-
-                    } else {
-
-                        fechaRegistroField.setText("");
-                    }
-
-                    // El DNI es el identificador del documento.
-                    dniField.setEditable(false);
-                } else {
-                    limpiar();
-                    actualizarListado();
-                    JOptionPane.showMessageDialog(this, "El registro seleccionado ya no existe");
-                }
+            if (fila < 0 || fila >= registrosMostrados.size()) {
+                return;
             }
+
+            String dni = registrosMostrados.get(fila).getDni();
+
+            Adoptante adoptante = adoptanteDao.find(dni);
+
+            // Si el registro fue eliminado desde otra ventana, no rellenamos sus campos.
+            if (adoptante == null) {
+                limpiar();
+                actualizarListado();
+                JOptionPane.showMessageDialog(this, "El registro seleccionado ya no existe");
+                return;
+            }
+
+            // Resalta la línea seleccionada para que el usuario vea qué registro está editando.
+            lista.select(lista.getLineStartOffset(fila), lista.getLineEndOffset(fila));
+
+            dniField.setText(adoptante.getDni());
+            nombreField.setText(adoptante.getNombre());
+            apellidosField.setText(adoptante.getApellidos());
+            telefonoField.setText(adoptante.getTelefono());
+            direccionField.setText(adoptante.getDireccion());
+            emailField.setText(adoptante.getEmail());
+
+            if (adoptante.getFechaRegistro() != null) {
+
+                fechaRegistroField.setText(formato.format(adoptante.getFechaRegistro()));
+
+            } else {
+
+                fechaRegistroField.setText("");
+            }
+
+            // El DNI es el identificador del documento.
+            dniField.setEditable(false);
 
         } catch (Exception ex) {
 
@@ -631,7 +633,11 @@ public class VentanaAdoptantes extends JFrame {
                 texto.append("ID adopción: ").append(adopcion.getId()).append("\n");
 
                 Animal animal = animalDao.find(adopcion.getIdAnimal());
-                texto.append("Animal: ").append(animal == null ? "No encontrado" : animal.getNombre()).append(" (ID ").append(adopcion.getIdAnimal()).append(")\n");
+                String nombreAnimal = "No encontrado";
+                if (animal != null) {
+                    nombreAnimal = animal.getNombre();
+                }
+                texto.append("Animal: " + nombreAnimal + " (ID " + adopcion.getIdAnimal() + ")\n");
 
                 texto.append("Estado: ").append(adopcion.getEstado()).append("\n");
 
@@ -640,7 +646,11 @@ public class VentanaAdoptantes extends JFrame {
                     texto.append("Fecha solicitud: ").append(formato.format(adopcion.getFechaSolicitud())).append("\n");
                 }
 
-                texto.append("Fecha resolución: ").append(adopcion.getFechaResolucion() == null ? "Sin resolver" : formato.format(adopcion.getFechaResolucion())).append("\n");
+                String resolucion = "Sin resolver";
+                if (adopcion.getFechaResolucion() != null) {
+                    resolucion = formato.format(adopcion.getFechaResolucion());
+                }
+                texto.append("Fecha resolución: " + resolucion + "\n");
 
                 String observaciones = adopcion.getObservaciones();
                 if (observaciones == null || observaciones.isBlank()) {

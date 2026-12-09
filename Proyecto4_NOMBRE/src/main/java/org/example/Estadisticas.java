@@ -23,9 +23,12 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.time.ZoneId;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-/** Calcula estadísticas del refugio y muestra o exporta los resultados. */
+/**
+ * Calcula estadísticas del refugio y muestra o exporta los resultados.
+ */
 // Recoge los datos del refugio, calcula contadores y medias, muestra un informe y permite exportarlo.
 public class Estadisticas {
 
@@ -61,11 +64,20 @@ public class Estadisticas {
             Document datos = calcularEstadisticas(animalDao.listar(), adoptanteDao.listar(), adopcionDao.listar(), desde, hasta);
             mostrarResultados(datos);
             int opcion = JOptionPane.showConfirmDialog(null, "¿Quieres exportar las estadísticas a JSON?", "Exportar", JOptionPane.YES_NO_OPTION);
-            File fichero = new File("ficheros/estadisticas.json");
-            if (opcion == JOptionPane.YES_OPTION && (!fichero.exists() || JOptionPane.showConfirmDialog(null, "El fichero ya existe. ¿Deseas sobrescribirlo?", "Exportar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION)) {
-                exportarEstadisticas(datos);
-                JOptionPane.showMessageDialog(null, "Estadísticas exportadas en ficheros/estadisticas.json");
+            if (opcion != JOptionPane.YES_OPTION) {
+                return;
             }
+            File fichero = new File("ficheros/estadisticas.json");
+            if (fichero.exists()) {
+                int sobrescribir = JOptionPane.showConfirmDialog(null,
+                        "El fichero ya existe. ¿Deseas sobrescribirlo?",
+                        "Exportar", JOptionPane.YES_NO_OPTION);
+                if (sobrescribir != JOptionPane.YES_OPTION) {
+                    return;
+                }
+            }
+            exportarEstadisticas(datos);
+            JOptionPane.showMessageDialog(null, "Estadísticas exportadas en ficheros/estadisticas.json");
         } catch (ParseException e) {
             JOptionPane.showMessageDialog(null, "Introduce una fecha válida (dd/MM/yyyy)", "Error", JOptionPane.ERROR_MESSAGE);
         } catch (IOException e) {
@@ -199,7 +211,12 @@ public class Estadisticas {
                 if (animal != null && animal.getFechaIngreso() != null && !adopcion.getFechaResolucion().before(animal.getFechaIngreso())) {
 
                     // Convierte las fechas a días de calendario locales y suma los días entre ingreso y resolución.
-                    totalDias += ChronoUnit.DAYS.between(animal.getFechaIngreso().toInstant().atZone(ZoneId.systemDefault()).toLocalDate(), adopcion.getFechaResolucion().toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
+                    LocalDate ingreso = animal.getFechaIngreso().toInstant()
+                            .atZone(ZoneId.systemDefault()).toLocalDate();
+                    LocalDate resolucion = adopcion.getFechaResolucion().toInstant()
+                            .atZone(ZoneId.systemDefault()).toLocalDate();
+                    long dias = ChronoUnit.DAYS.between(ingreso, resolucion);
+                    totalDias += dias;
 
                     adopcionesConFecha++;
                 }
@@ -225,7 +242,35 @@ public class Estadisticas {
         }
 
         SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
-        return new Document("desde", formato.format(desde)).append("hasta", formato.format(hasta)).append("totalAnimales", animales.size()).append("disponiblesActuales", disponiblesActuales).append("reservadosActuales", reservadosActuales).append("adoptadosActuales", adoptadosActuales).append("enTratamientoActuales", tratamientoActuales).append("animalesIngresados", ingresados).append("disponiblesIngresadosPeriodo", disponibles).append("reservadosIngresadosPeriodo", reservados).append("adoptadosIngresadosPeriodo", adoptados).append("enTratamientoIngresadosPeriodo", tratamiento).append("totalAdoptantes", adoptantes.size()).append("nuevosAdoptantes", nuevosAdoptantes).append("solicitudes", solicitudes).append("pendientes", pendientes).append("aprobadas", aprobadas).append("rechazadas", rechazadas).append("adopcionesRealizadas", adopcionesRealizadas).append("porcentajeAprobadas", porcentajeAprobadas).append("porcentajeRechazadas", porcentajeRechazadas).append("mediaDiasAdopcion", mediaDias).append("especiesIngresadasPeriodo", especies).append("pendientesDeAdopcionActuales", disponiblesActuales + reservadosActuales + tratamientoActuales).append("adopcionesConFecha", adopcionesConFecha).append("nota", "Los estados son actuales, no historicos. Los porcentajes se calculan sobre las solicitudes del periodo.");
+        Document datos = new Document();
+        datos.put("desde", formato.format(desde));
+        datos.put("hasta", formato.format(hasta));
+        datos.put("totalAnimales", animales.size());
+        datos.put("disponiblesActuales", disponiblesActuales);
+        datos.put("reservadosActuales", reservadosActuales);
+        datos.put("adoptadosActuales", adoptadosActuales);
+        datos.put("enTratamientoActuales", tratamientoActuales);
+        datos.put("animalesIngresados", ingresados);
+        datos.put("disponiblesIngresadosPeriodo", disponibles);
+        datos.put("reservadosIngresadosPeriodo", reservados);
+        datos.put("adoptadosIngresadosPeriodo", adoptados);
+        datos.put("enTratamientoIngresadosPeriodo", tratamiento);
+        datos.put("totalAdoptantes", adoptantes.size());
+        datos.put("nuevosAdoptantes", nuevosAdoptantes);
+        datos.put("solicitudes", solicitudes);
+        datos.put("pendientes", pendientes);
+        datos.put("aprobadas", aprobadas);
+        datos.put("rechazadas", rechazadas);
+        datos.put("adopcionesRealizadas", adopcionesRealizadas);
+        datos.put("porcentajeAprobadas", porcentajeAprobadas);
+        datos.put("porcentajeRechazadas", porcentajeRechazadas);
+        datos.put("mediaDiasAdopcion", mediaDias);
+        datos.put("especiesIngresadasPeriodo", especies);
+        datos.put("pendientesDeAdopcionActuales", disponiblesActuales + reservadosActuales + tratamientoActuales);
+        datos.put("adopcionesConFecha", adopcionesConFecha);
+        datos.put("nota", "Los estados son actuales, no historicos. Los porcentajes se calculan sobre las solicitudes del periodo.");
+
+        return datos;
     }
 
     // Busca por ID en una lista que ya está en memoria para no hacer otra consulta a MongoDB.

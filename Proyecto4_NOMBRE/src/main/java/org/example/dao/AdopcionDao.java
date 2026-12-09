@@ -43,7 +43,15 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
     // Convierte los atributos del objeto en campos BSON. No incluye el identificador ni los arrays gestionados por separado, si existen.
     private Document prepararDatos(Adopcion adopcion) {
 
-        return new Document("idAnimal", adopcion.getIdAnimal()).append("dniAdoptante", adopcion.getDniAdoptante()).append("fechaSolicitud", adopcion.getFechaSolicitud()).append("fechaResolucion", adopcion.getFechaResolucion()).append("estado", adopcion.getEstado()).append("observaciones", adopcion.getObservaciones());
+        Document documento = new Document();
+        documento.put("idAnimal", adopcion.getIdAnimal());
+        documento.put("dniAdoptante", adopcion.getDniAdoptante());
+        documento.put("fechaSolicitud", adopcion.getFechaSolicitud());
+        documento.put("fechaResolucion", adopcion.getFechaResolucion());
+        documento.put("estado", adopcion.getEstado());
+        documento.put("observaciones", adopcion.getObservaciones());
+
+        return documento;
     }
 
     // Evita guardar solicitudes que apunten a entidades inexistentes o fechas incoherentes.
@@ -216,14 +224,17 @@ public class AdopcionDao extends dao<Adopcion> implements IAdopcionDao {
         actualizar(adopcion.getId(), cambios);
 
         // Comprobamos si el animal anterior debe cambiar de estado.
-        if ("aprobada".equals(anterior.getEstado()) &&
-                (!"aprobada".equals(adopcion.getEstado()) || anterior.getIdAnimal() != adopcion.getIdAnimal())) {
+        boolean estabaAprobada = "aprobada".equals(anterior.getEstado());
+        boolean sigueAprobada = "aprobada".equals(adopcion.getEstado());
+        boolean cambioAnimal = anterior.getIdAnimal() != adopcion.getIdAnimal();
+
+        if (estabaAprobada && (!sigueAprobada || cambioAnimal)) {
 
             actualizarEstadoAnimal(anterior.getIdAnimal());
         }
 
         // Actualizamos el estado del animal de la adopcion.
-        if ("aprobada".equals(adopcion.getEstado())) {
+        if (sigueAprobada) {
 
             actualizarEstadoAnimal(adopcion.getIdAnimal());
         }

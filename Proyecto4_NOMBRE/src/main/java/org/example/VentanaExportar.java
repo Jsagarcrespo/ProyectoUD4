@@ -8,6 +8,7 @@ import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.IOException;
 
+// Interfaz gráfica para escoger una colección y exportarla a XML o JSON.
 public class VentanaExportar extends JFrame {
 
     private JPanel panelPrincipal;
@@ -19,6 +20,7 @@ public class VentanaExportar extends JFrame {
     private MongoDatabase db;
 
     // CONSTRUCTOR
+    // Constructor: prepara la ventana, configura los campos y conecta cada botón con su método.
     public VentanaExportar(MongoDatabase db) {
 
         this.db = db;
@@ -62,6 +64,7 @@ public class VentanaExportar extends JFrame {
     }
 
     // EXPORTAR DATOS
+    // Obtiene la colección seleccionada, comprueba si el archivo existe y llama a la exportación XML o JSON.
     private void exportar(String formato) {
 
         String coleccion = (String) coleccionComboBox.getSelectedItem();

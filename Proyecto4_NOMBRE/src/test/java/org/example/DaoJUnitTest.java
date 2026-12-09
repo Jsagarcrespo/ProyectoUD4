@@ -14,6 +14,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+// Pruebas de integración: necesitan MongoDB en funcionamiento y utilizan una base temporal distinta en cada test.
 public class DaoJUnitTest {
 
     private DatabaseConnection conexion;
@@ -21,9 +22,11 @@ public class DaoJUnitTest {
 
     // ANTES DE CADA TEST
     @BeforeEach
+    // Se ejecuta antes de cada prueba. Abre una base temporal con un nombre único.
     void conectar() {
 
         // Creamos una base de datos independiente para cada prueba.
+        // UUID genera un nombre distinto para que las pruebas no utilicen la base real refugio.
         String nombreBD = "refugio_junit_" + UUID.randomUUID().toString().replace("-", "");
 
         conexion = new DatabaseConnection(nombreBD);
@@ -32,12 +35,14 @@ public class DaoJUnitTest {
 
     // DESPUES DE CADA TEST
     @AfterEach
+    // Se ejecuta después de cada prueba. Elimina solo la base temporal y cierra la conexión aunque haya fallado el test.
     void cerrar() {
 
         // Eliminamos solamente la base de datos temporal del test.
         try {
 
             if (db != null && db.getName().startsWith("refugio_junit_")) {
+                // Elimina la base temporal; la condición anterior evita borrar la base principal.
                 db.drop();
             }
 
@@ -51,6 +56,7 @@ public class DaoJUnitTest {
 
     // PRUEBA CRUD ANIMAL
     @Test
+    // Comprueba el CRUD y las búsquedas de animales en la base temporal.
     void probarAnimal() {
 
         AnimalDao dao = new AnimalDao(db);
@@ -92,6 +98,7 @@ public class DaoJUnitTest {
 
     // PRUEBA CRUD ADOPTANTE
     @Test
+    // Comprueba el CRUD y las preferencias de un adoptante en la base temporal.
     void probarAdoptante() {
 
         AdoptanteDao dao = new AdoptanteDao(db);
@@ -135,6 +142,7 @@ public class DaoJUnitTest {
 
     // PRUEBA CRUD ADOPCION
     @Test
+    // Comprueba las referencias, la aprobación, el estado del animal y el seguimiento de una adopción.
     void probarAdopcion() {
 
         AnimalDao animalDao = new AnimalDao(db);
@@ -161,6 +169,7 @@ public class DaoJUnitTest {
         assertNotNull(adopcionDao.find(1));
 
         // NO SE PUEDE AÑADIR SEGUIMIENTO SI ESTA PENDIENTE
+        // La prueba es correcta si se lanza la excepción indicada.
         assertThrows(IllegalArgumentException.class, () -> {
 
             adopcionDao.anadirSeguimiento(1, new Document("observaciones", "Prueba"));
@@ -194,14 +203,17 @@ public class DaoJUnitTest {
         assertEquals(1, adopcionDao.buscarPorFecha(fecha, fecha).size());
 
         // NO PERMITIR ELIMINAR EL ANIMAL
+        // La prueba es correcta si se lanza la excepción indicada.
         assertThrows(IllegalArgumentException.class, () -> animalDao.delete(1));
 
         // NO PERMITIR ELIMINAR EL ADOPTANTE
+        // La prueba es correcta si se lanza la excepción indicada.
         assertThrows(IllegalArgumentException.class, () -> adoptanteDao.delete("12345678Z"));
 
         // IMPEDIR UNA SEGUNDA ADOPCION APROBADA
         Adopcion segunda = new Adopcion(2, 1, "12345678Z", fecha, fecha, "aprobada", "Segunda adopcion");
 
+        // La prueba es correcta si se lanza la excepción indicada.
         assertThrows(IllegalArgumentException.class, () -> adopcionDao.create(segunda));
 
         // ELIMINAR ADOPCION
@@ -215,12 +227,14 @@ public class DaoJUnitTest {
 
     // PRUEBA ADOPCION CON REFERENCIAS INCORRECTAS
     @Test
+    // Intenta guardar una adopción con referencias inexistentes y comprueba que se rechaza.
     void adopcionSinAnimalNiAdoptante() {
 
         AdopcionDao dao = new AdopcionDao(db);
 
         Adopcion adopcion = new Adopcion(1, 99, "12345678Z", new Date(), null, "pendiente", "Solicitud");
 
+        // La prueba es correcta si se lanza la excepción indicada.
         assertThrows(IllegalArgumentException.class, () -> dao.create(adopcion));
 
         assertNull(dao.find(1));
@@ -228,6 +242,7 @@ public class DaoJUnitTest {
 
     // PRUEBA REFUGIO
     @Test
+    // Comprueba que se puede guardar y modificar el único refugio de la base temporal.
     void probarRefugio() {
 
         RefugioDao dao = new RefugioDao(db);

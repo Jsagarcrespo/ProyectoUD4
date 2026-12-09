@@ -2,6 +2,7 @@ package org.example.modelos;
 
 import java.util.Date;
 
+// Representa los datos generales del refugio, no los animales que contiene.
 public class Refugio {
 
     // ATRIBUTOS
@@ -13,9 +14,11 @@ public class Refugio {
     private String email;
     private Date fechaApertura;
 
+    // Constructor: crea el objeto y asigna los valores recibidos a sus atributos, si los hay.
     public Refugio() {
     }
 
+    // Constructor: crea el objeto y asigna los valores recibidos a sus atributos, si los hay.
     public Refugio(String nombre, String razonSocial, String cif, String direccion, String telefono, String email, Date fechaApertura) {
 
         this.nombre = nombre;
@@ -28,6 +31,7 @@ public class Refugio {
     }
 
 
+    // Getters devuelven atributos y setters permiten cambiar sus valores. No guardan nada por sí solos en MongoDB.
     public String getNombre() {
         return nombre;
     }
@@ -85,42 +89,52 @@ public class Refugio {
     }
 
     // VALIDAR LOS DATOS DEL REFUGIO
+    // Revisa los datos antes de guardarlos. Si una condición es incorrecta, throw detiene el método y envía el mensaje al catch.
     public void validar() {
 
+        // isBlank comprueba si el texto está vacío o solo contiene espacios.
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("El nombre es obligatorio");
         }
 
+        // isBlank comprueba si el texto está vacío o solo contiene espacios.
         if (razonSocial == null || razonSocial.isBlank()) {
             throw new IllegalArgumentException("La razon social es obligatoria");
         }
 
+        // matches comprueba que el texto completo cumple la expresión regular.
         if (cif == null || !cif.matches("[A-Z][0-9]{7}[0-9A-J]")) {
             throw new IllegalArgumentException("El CIF debe se este formato: A21731765");
         }
 
+        // isBlank comprueba si el texto está vacío o solo contiene espacios.
         if (direccion == null || direccion.isBlank()) {
             throw new IllegalArgumentException("La direccion es obligatoria");
         }
 
+        // matches comprueba que el texto completo cumple la expresión regular.
         if (telefono == null || !telefono.matches("(\\+34)?[0-9]{9}")) {
             throw new IllegalArgumentException("El teléfono debe tener 9 cifras");
         }
 
+        // matches comprueba que el texto completo cumple la expresión regular.
         if (email == null || !email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
             throw new IllegalArgumentException("El email no tiene un formato válido");
         }
 
+        // null significa que falta un dato; se comprueba antes de utilizarlo.
         if (fechaApertura == null) {
             throw new IllegalArgumentException("La fecha de apertura es obligatoria");
         }
 
+        // Compara la fecha con el momento actual para impedir fechas futuras.
         if (fechaApertura.after(new Date())) {
             throw new IllegalArgumentException("La fecha de apertura no puede ser futura");
         }
     }
 
     @Override
+    // Devuelve una representación de los atributos como texto, útil para revisar un objeto durante las pruebas.
     public String toString() {
         return "Refugio{" + "nombre='" + nombre + '\'' + ", razonSocial='" + razonSocial + '\'' + ", cif='" + cif + '\'' + ", direccion='" + direccion + '\'' + ", telefono='" + telefono + '\'' + ", email='" + email + '\'' + ", fechaApertura=" + fechaApertura + '}';
     }

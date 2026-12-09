@@ -13,6 +13,7 @@ import java.awt.event.WindowEvent;
 import java.io.File;
 import java.text.SimpleDateFormat;
 
+// Menú principal: comparte la conexión con las ventanas y muestra la información general del refugio.
 public class VentanaPrincipal extends JFrame {
 
     private JPanel panelPrincipal;
@@ -32,6 +33,7 @@ public class VentanaPrincipal extends JFrame {
 
 
     // CONSTRUCTOR
+    // Constructor: prepara la ventana, configura los campos y conecta cada botón con su método.
     public VentanaPrincipal() {
 
 
@@ -48,6 +50,7 @@ public class VentanaPrincipal extends JFrame {
         db = conexion.getDatabase();
 
         try {
+            // Los índices se crean al iniciar, antes de que el usuario haga búsquedas.
             GestionIndices.crearIndices(db);
         } catch (RuntimeException e) {
             conexion.close();
@@ -208,6 +211,7 @@ public class VentanaPrincipal extends JFrame {
     }
 
     // MOSTRAR LOS DATOS DEL REFUGIO
+    // Consulta el refugio y muestra sus datos si existen; si no, informa de que aún no está registrado.
     private void cargarDatosRefugio() {
 
         try {

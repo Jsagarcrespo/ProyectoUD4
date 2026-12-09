@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+// Interfaz gráfica para gestionar animales, buscar registros y consultar o ampliar su historial médico.
 public class VentanaAnimales extends JFrame {
 
     private JPanel panelPrincipal;
@@ -58,6 +59,7 @@ public class VentanaAnimales extends JFrame {
     private SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
 
     // CONSTRUCTOR
+    // Constructor: prepara la ventana, configura los campos y conecta cada botón con su método.
     public VentanaAnimales(MongoDatabase db) {
 
         animalDao = new AnimalDao(db);
@@ -68,6 +70,7 @@ public class VentanaAnimales extends JFrame {
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
+        // Desactiva las fechas flexibles: por ejemplo, 31/02 no se convierte en una fecha de marzo.
         formato.setLenient(false);
 
         // Sexo del animal.
@@ -196,10 +199,13 @@ public class VentanaAnimales extends JFrame {
     }
 
     // MOSTRAR LOS ANIMALES EN EL LISTADO
+    // Guarda los objetos en el mismo orden del listado y escribe una línea de texto por animal.
     private void mostrarAnimales(List<Animal> animales) {
 
         // Eliminamos los resultados anteriores.
+        // La posición de cada objeto en esta lista coincide con la línea que ve el usuario.
         registrosMostrados = new ArrayList<>(animales);
+        // Borra los resultados anteriores antes de escribir los nuevos.
         lista.setText("");
 
         for (Animal animal : animales) {
@@ -220,6 +226,7 @@ public class VentanaAnimales extends JFrame {
     }
 
     // LISTAR TODOS LOS ANIMALES
+    // Quita el filtro activo, limpia la edición y vuelve a mostrar todos los registros.
     private void listar() {
         criterioActivo = null;
         limpiar();
@@ -233,10 +240,12 @@ public class VentanaAnimales extends JFrame {
     }
 
     // Refrescar al regresar desde otra ventana, sin borrar datos que se estén editando.
+    // Al recuperar el foco repite la última consulta sin borrar los datos que se están editando. Evita refrescos repetidos.
     private void actualizarListado() {
         if (actualizando) {
             return;
         }
+        // Activa una marca para evitar iniciar otro refresco mientras este está en marcha.
         actualizando = true;
         try {
             if (criterioActivo == null) {
@@ -255,11 +264,13 @@ public class VentanaAnimales extends JFrame {
             // Sin popup automático: evita un bucle de ventanas al recuperar el foco.
             setTitle("Gestión de animales - Error al actualizar el listado");
         } finally {
+            // Libera la marca incluso cuando ha ocurrido un error, gracias a finally.
             actualizando = false;
         }
     }
 
     // RECOGER LOS DATOS INTRODUCIDOS
+    // Lee los campos de la ventana, convierte los números y las fechas, y construye un objeto. El DAO llama después a validar().
     private Animal recogerDatos() throws ParseException {
         int id = Integer.parseInt(idField.getText().trim());
         int edad = Integer.parseInt(edadField.getText().trim());
@@ -268,6 +279,7 @@ public class VentanaAnimales extends JFrame {
             throw new IllegalArgumentException("Introduce la fecha de ingreso en formato dd/MM/yyyy");
         }
         Date fechaIngreso = formato.parse(fechaTexto);
+        // getSelectedItem devuelve la opción elegida del JComboBox. Se convierte a String y se comprueba que no sea null.
         String sexo = (String) sexoComboBox.getSelectedItem();
         if (sexo == null) {
             throw new IllegalArgumentException("Selecciona el sexo del animal");
@@ -276,6 +288,7 @@ public class VentanaAnimales extends JFrame {
     }
 
     // AÑADIR ANIMAL
+    // Recoge los campos, llama a create() y actualiza el listado si se ha guardado correctamente.
     private void anadir() {
 
         try {
@@ -295,6 +308,7 @@ public class VentanaAnimales extends JFrame {
     }
 
     // MODIFICAR ANIMAL
+    // Recoge los campos y llama a update(). Si tiene éxito vuelve a cargar el listado.
     private void modificar() {
 
         try {
@@ -314,6 +328,7 @@ public class VentanaAnimales extends JFrame {
     }
 
     // ELIMINAR ANIMAL
+    // Identifica el registro, pide confirmación y llama al DAO para eliminarlo.
     private void eliminar() {
 
         try {
@@ -327,6 +342,7 @@ public class VentanaAnimales extends JFrame {
 
             int respuesta = JOptionPane.showConfirmDialog(this, "¿Quieres eliminar el animal " + animal.getNombre() + " (ID " + id + ")?\nSe eliminará también su historial médico.", "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
 
+            // Solo realiza el borrado si el usuario ha confirmado la pregunta.
             if (respuesta == JOptionPane.YES_OPTION) {
 
                 animalDao.delete(id);
@@ -343,6 +359,7 @@ public class VentanaAnimales extends JFrame {
     }
 
     // BUSCAR ANIMALES
+    // Lee el criterio y el texto, ejecuta la consulta y muestra el resultado en el listado.
     private void buscar() {
         limpiar();
         try {
@@ -366,9 +383,11 @@ public class VentanaAnimales extends JFrame {
         }
     }
 
+    // El switch elige el método del DAO según el criterio seleccionado y devuelve sus resultados.
     private List<Animal> consultar(String criterio, String valor) {
         List<Animal> animales = new ArrayList<>();
 
+        // Ejecuta solo el caso que corresponde al criterio elegido en el desplegable.
         switch (criterio) {
 
             case "ID":
@@ -410,6 +429,7 @@ public class VentanaAnimales extends JFrame {
         return animales;
     }
 
+    // Convierte el texto a entero y comprueba que es positivo.
     private int leerId(String valor) {
         int id = Integer.parseInt(valor);
         if (id <= 0) {
@@ -418,6 +438,7 @@ public class VentanaAnimales extends JFrame {
         return id;
     }
 
+    // Convierte el texto a entero y no permite edades negativas.
     private int leerEdad(String valor) {
         int edad = Integer.parseInt(valor);
         if (edad < 0) {
@@ -427,6 +448,7 @@ public class VentanaAnimales extends JFrame {
     }
 
     // SELECCIONAR ANIMAL DEL LISTADO
+    // Calcula la línea pulsada, obtiene su ID y recupera el animal actualizado para rellenar los campos.
     private void seleccionarAnimal(MouseEvent e) {
 
         try {
@@ -439,7 +461,9 @@ public class VentanaAnimales extends JFrame {
                 return;
             }
 
+            // Convierte el punto del ratón en una posición dentro del texto.
             int posicion = lista.viewToModel2D(e.getPoint());
+            // Obtiene el número de línea a partir de esa posición; la primera línea es la 0.
             int fila = lista.getLineOfOffset(posicion);
 
             if (fila >= 0 && fila < registrosMostrados.size()) {
@@ -450,6 +474,7 @@ public class VentanaAnimales extends JFrame {
 
                 if (animal != null) {
 
+                    // Resalta la línea seleccionada para que el usuario vea qué registro está editando.
                     lista.select(lista.getLineStartOffset(fila), lista.getLineEndOffset(fila));
 
                     idField.setText(String.valueOf(animal.getId()));
@@ -464,6 +489,7 @@ public class VentanaAnimales extends JFrame {
                     } else if ("Femenino".equalsIgnoreCase(sexo) || "Hembra".equalsIgnoreCase(sexo)) {
                         sexoComboBox.setSelectedItem("Femenino");
                     } else {
+                        // El índice -1 significa que el desplegable no tiene ninguna opción seleccionada.
                         sexoComboBox.setSelectedIndex(-1);
                     }
                     descripcionField.setText(animal.getDescripcion());
@@ -495,6 +521,7 @@ public class VentanaAnimales extends JFrame {
     }
 
     // CONSULTAR HISTORIAL MÉDICO
+    // Recupera el animal y recorre su historial médico para mostrar cada fecha y descripción de forma legible.
     private void verHistorial() {
         try {
             //Cuando seleccionas un animal y pulsas Ver historial, el programa recupera el animal de MongoDB y obtiene su lista de registros:
@@ -504,6 +531,7 @@ public class VentanaAnimales extends JFrame {
                 throw new IllegalArgumentException("El animal no existe");
             }
             List<Document> historial = animal.getHistorialMedico();
+            // StringBuilder permite ir añadiendo texto con append() sin crear un String nuevo en cada vuelta.
             StringBuilder texto = new StringBuilder("Animal: " + animal.getNombre() + " (ID " + id + ")\n");
             texto.append("Total de registros: ").append(historial.size()).append("\n\n");
             if (historial.isEmpty()) {
@@ -531,10 +559,14 @@ public class VentanaAnimales extends JFrame {
                 }
                 texto.append("--------------------\n");
             }
+            // Crea el cuadro de texto del popup; el JScrollPane permite desplazarse cuando el texto es largo.
             JTextArea area = new JTextArea(texto.toString(), 20, 55);
+            // El usuario puede consultar el texto, pero no editarlo.
             area.setEditable(false);
+            // Ajusta las líneas largas al ancho del cuadro de texto.
             area.setLineWrap(true);
             area.setWrapStyleWord(true);
+            // Sitúa el cursor al principio para que el popup comience mostrando las primeras líneas.
             area.setCaretPosition(0);
             JOptionPane.showMessageDialog(this, new JScrollPane(area), "Historial médico", JOptionPane.INFORMATION_MESSAGE);
         } catch (Exception e) {
@@ -543,6 +575,7 @@ public class VentanaAnimales extends JFrame {
     }
 
     // AÑADIR REGISTRO MÉDICO
+    // Pide la descripción al usuario, crea un documento con la fecha actual y lo añade al historial mediante el DAO.
     private void anadirRegistroMedico() {
 
         try {
@@ -551,6 +584,7 @@ public class VentanaAnimales extends JFrame {
 
             String descripcion = JOptionPane.showInputDialog(this, "Introduce el registro médico");
 
+            // Si el usuario cancela el cuadro de diálogo, devuelve null y se interrumpe esta operación.
             if (descripcion == null) {
 
                 return;
@@ -577,6 +611,7 @@ public class VentanaAnimales extends JFrame {
     }
 
     // LIMPIAR LOS CAMPOS
+    // Vacía los campos de edición, desbloquea el identificador y reinicia las selecciones del formulario cuando corresponde.
     private void limpiar() {
 
         lista.select(0, 0);
@@ -588,6 +623,7 @@ public class VentanaAnimales extends JFrame {
         especieField.setText("");
         razaField.setText("");
         edadField.setText("");
+        // El índice -1 significa que el desplegable no tiene ninguna opción seleccionada.
         sexoComboBox.setSelectedIndex(-1);
         descripcionField.setText("");
         fechaIngresoField.setText("");
@@ -595,6 +631,7 @@ public class VentanaAnimales extends JFrame {
     }
 
     // MOSTRAR LOS ERRORES
+    // Traduce algunos errores frecuentes a mensajes sencillos y muestra el resto con su mensaje.
     private void mostrarError(Exception e) {
         String mensaje = e.getMessage();
         if (e instanceof NumberFormatException) {

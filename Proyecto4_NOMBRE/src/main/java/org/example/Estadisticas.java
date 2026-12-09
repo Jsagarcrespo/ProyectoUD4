@@ -26,17 +26,22 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 
 /** Calcula estadísticas del refugio y muestra o exporta los resultados. */
+// Recoge los datos del refugio, calcula contadores y medias, muestra un informe y permite exportarlo.
 public class Estadisticas {
 
+    // Pide el intervalo al usuario, carga las listas desde los DAO, calcula los resultados y ofrece exportarlos.
     public static void mostrarEstadisticas(MongoDatabase db) {
         try {
             SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
+            // Desactiva las fechas flexibles: por ejemplo, 31/02 no se convierte en una fecha de marzo.
             formato.setLenient(false);
             String inicio = JOptionPane.showInputDialog("Introduce fecha inicial (dd/MM/yyyy)");
+            // Si el usuario cancela el cuadro de diálogo, devuelve null y se interrumpe esta operación.
             if (inicio == null) {
                 return;
             }
             String fin = JOptionPane.showInputDialog("Introduce fecha final (dd/MM/yyyy)");
+            // Si el usuario cancela el cuadro de diálogo, devuelve null y se interrumpe esta operación.
             if (fin == null) {
                 return;
             }
@@ -74,6 +79,7 @@ public class Estadisticas {
      * Calcula el informe con datos ya cargados, sin depender de MongoDB ni de la interfaz.
      * El intervalo incluye el día final completo.
      */
+    // Calcula el informe únicamente con las listas recibidas. Separa los estados actuales de los ingresos y solicitudes del periodo.
     public static Document calcularEstadisticas(List<Animal> animales, List<Adoptante> adoptantes, List<Adopcion> adopciones, Date desde, Date hasta) {
         if (desde == null || hasta == null || desde.after(hasta)) {
             throw new IllegalArgumentException("Intervalo de fechas incorrecto");
@@ -142,8 +148,10 @@ public class Estadisticas {
                     tratamiento++;
                 }
 
+                // Normaliza el nombre para contar Perro y PERRO como una misma especie.
                 String especie = animal.getEspecie().trim().toLowerCase(Locale.ROOT);
 
+                // Si ya se ha contado esa especie, incrementa su contador; si no, empieza en uno.
                 if (especies.containsKey(especie)) {
 
                     int cantidad = especies.getInteger(especie);
@@ -165,6 +173,7 @@ public class Estadisticas {
             }
         }
 
+        // Cada solicitud cuenta por su fecha de solicitud; una adopción realizada cuenta por su fecha de resolución.
         for (Adopcion adopcion : adopciones) {
 
             if (entreFechas(adopcion.getFechaSolicitud(), desde, limite)) {
@@ -189,6 +198,7 @@ public class Estadisticas {
 
                 if (animal != null && animal.getFechaIngreso() != null && !adopcion.getFechaResolucion().before(animal.getFechaIngreso())) {
 
+                    // Convierte las fechas a días de calendario locales y suma los días entre ingreso y resolución.
                     totalDias += ChronoUnit.DAYS.between(animal.getFechaIngreso().toInstant().atZone(ZoneId.systemDefault()).toLocalDate(), adopcion.getFechaResolucion().toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
 
                     adopcionesConFecha++;
@@ -203,12 +213,14 @@ public class Estadisticas {
 
         if (solicitudes > 0) {
 
+            // Multiplica por 100 y divide entre todas las solicitudes del periodo. 100.0 permite obtener decimales.
             porcentajeAprobadas = aprobadas * 100.0 / solicitudes;
             porcentajeRechazadas = rechazadas * 100.0 / solicitudes;
         }
 
         if (adopcionesConFecha > 0) {
 
+            // Divide la suma de días entre el número de adopciones con fechas válidas.
             mediaDias = totalDias / adopcionesConFecha;
         }
 
@@ -216,6 +228,7 @@ public class Estadisticas {
         return new Document("desde", formato.format(desde)).append("hasta", formato.format(hasta)).append("totalAnimales", animales.size()).append("disponiblesActuales", disponiblesActuales).append("reservadosActuales", reservadosActuales).append("adoptadosActuales", adoptadosActuales).append("enTratamientoActuales", tratamientoActuales).append("animalesIngresados", ingresados).append("disponiblesIngresadosPeriodo", disponibles).append("reservadosIngresadosPeriodo", reservados).append("adoptadosIngresadosPeriodo", adoptados).append("enTratamientoIngresadosPeriodo", tratamiento).append("totalAdoptantes", adoptantes.size()).append("nuevosAdoptantes", nuevosAdoptantes).append("solicitudes", solicitudes).append("pendientes", pendientes).append("aprobadas", aprobadas).append("rechazadas", rechazadas).append("adopcionesRealizadas", adopcionesRealizadas).append("porcentajeAprobadas", porcentajeAprobadas).append("porcentajeRechazadas", porcentajeRechazadas).append("mediaDiasAdopcion", mediaDias).append("especiesIngresadasPeriodo", especies).append("pendientesDeAdopcionActuales", disponiblesActuales + reservadosActuales + tratamientoActuales).append("adopcionesConFecha", adopcionesConFecha).append("nota", "Los estados son actuales, no historicos. Los porcentajes se calculan sobre las solicitudes del periodo.");
     }
 
+    // Busca por ID en una lista que ya está en memoria para no hacer otra consulta a MongoDB.
     private static Animal buscarAnimal(List<Animal> animales, int id) {
         for (Animal animal : animales) {
             if (animal.getId() == id) {
@@ -225,6 +238,7 @@ public class Estadisticas {
         return null;
     }
 
+    // Lee los valores calculados del Document y construye un texto que se muestra en un popup con desplazamiento.
     private static void mostrarResultados(Document datos) {
         String texto = "ESTADÍSTICAS DEL REFUGIO\n\n" + "Desde: " + datos.getString("desde") + "\nHasta: " + datos.getString("hasta") + "\n\n" + "ANIMALES REGISTRADOS ACTUALMENTE\n" + "Total registrados: " + datos.getInteger("totalAnimales") + "\n" + "Disponibles: " + datos.getInteger("disponiblesActuales") + "\n" + "Reservados: " + datos.getInteger("reservadosActuales") + "\n" + "Adoptados: " + datos.getInteger("adoptadosActuales") + "\n" + "En tratamiento: " + datos.getInteger("enTratamientoActuales") + "\n" + "Pendientes de adopción (disponibles, reservados y en tratamiento): " + datos.getInteger("pendientesDeAdopcionActuales") + "\n\n" + "ANIMALES INGRESADOS EN EL PERIODO\n" + "Ingresados: " + datos.getInteger("animalesIngresados") + "\nEstado actual de estos animales:\n" + "Disponibles: " + datos.getInteger("disponiblesIngresadosPeriodo") + "\n" + "Reservados: " + datos.getInteger("reservadosIngresadosPeriodo") + "\n" + "Adoptados: " + datos.getInteger("adoptadosIngresadosPeriodo") + "\n" + "En tratamiento: " + datos.getInteger("enTratamientoIngresadosPeriodo") + "\n\n" + "ADOPTANTES\nTotal registrados: " + datos.getInteger("totalAdoptantes") + "\nNuevos adoptantes: " + datos.getInteger("nuevosAdoptantes") + "\n\n" + "SOLICITUDES REGISTRADAS EN EL PERIODO\nTotal: " + datos.getInteger("solicitudes") + "\nEstado actual de las solicitudes:\nPendientes: " + datos.getInteger("pendientes") + "\nAprobadas: " + datos.getInteger("aprobadas") + "\nRechazadas: " + datos.getInteger("rechazadas") + "\n" + "Porcentaje aprobadas: " + redondear(datos.getDouble("porcentajeAprobadas"), "%") + "\n" + "Porcentaje rechazadas: " + redondear(datos.getDouble("porcentajeRechazadas"), "%") + "\n\n" + "ADOPCIONES REALIZADAS EN EL PERIODO\n" + "Aprobadas con fecha de resolución en el periodo: " + datos.getInteger("adopcionesRealizadas") + "\n" + "Media hasta la adopción: " + redondear(datos.getDouble("mediaDiasAdopcion"), " días") + "\n" + "Adopciones utilizadas para calcular la media: " + datos.getInteger("adopcionesConFecha") + "\n\n" + "ESPECIES INGRESADAS EN EL PERIODO\n";
         Document especies = datos.get("especiesIngresadasPeriodo", Document.class);
@@ -235,26 +249,36 @@ public class Estadisticas {
             texto += especie + ": " + especies.getInteger(especie) + "\n";
         }
         texto += "\nNota: " + datos.getString("nota");
+        // Crea el cuadro de texto del popup; el JScrollPane permite desplazarse cuando el texto es largo.
         JTextArea area = new JTextArea(texto, 25, 55);
+        // El usuario puede consultar el texto, pero no editarlo.
         area.setEditable(false);
+        // Ajusta las líneas largas al ancho del cuadro de texto.
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
+        // Sitúa el cursor al principio para que el popup comience mostrando las primeras líneas.
         area.setCaretPosition(0);
         JOptionPane.showMessageDialog(null, new JScrollPane(area), "Estadísticas", JOptionPane.INFORMATION_MESSAGE);
     }
 
+    // Guarda los resultados calculados como JSON, incluyendo los valores nulos cuando no hay datos.
     private static void exportarEstadisticas(Document datos) throws IOException {
         Gson gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
+        // Crea la carpeta de salida si todavía no existe.
         new File("ficheros").mkdirs();
+        // Try con recursos cierra el archivo automáticamente al terminar, incluso si hay un error.
         try (FileWriter writer = new FileWriter("ficheros/estadisticas.json", StandardCharsets.UTF_8)) {
+            // Gson convierte el objeto Java a JSON y escribe el resultado en el archivo.
             gson.toJson(datos, writer);
         }
     }
 
+    // Devuelve true si la fecha existe, es igual o posterior al inicio y es anterior al límite exclusivo.
     private static boolean entreFechas(Date fecha, Date desde, Date limite) {
         return fecha != null && !fecha.before(desde) && fecha.before(limite);
     }
 
+    // Convierte el número a texto con dos decimales y su unidad. Si no se puede calcular, devuelve Sin datos.
     private static String redondear(Double valor, String unidad) {
         if (valor == null) {
             return "Sin datos";

@@ -25,6 +25,7 @@ import java.util.List;
 
 import java.util.Calendar;
 
+// Interfaz gráfica para gestionar adoptantes, preferencias y el histórico de sus adopciones.
 public class VentanaAdoptantes extends JFrame {
 
     private JPanel panelPrincipal;
@@ -64,6 +65,7 @@ public class VentanaAdoptantes extends JFrame {
     private SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
 
     // CONSTRUCTOR
+    // Constructor: prepara la ventana, configura los campos y conecta cada botón con su método.
     public VentanaAdoptantes(MongoDatabase db) {
 
         adoptanteDao = new AdoptanteDao(db);
@@ -76,6 +78,7 @@ public class VentanaAdoptantes extends JFrame {
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
+        // Desactiva las fechas flexibles: por ejemplo, 31/02 no se convierte en una fecha de marzo.
         formato.setLenient(false);
 
         // Criterios de búsqueda disponibles.
@@ -201,9 +204,12 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // MOSTRAR ADOPTANTES EN EL LISTADO
+    // Guarda los objetos en el mismo orden del listado y escribe una línea de texto por adoptante.
     private void mostrarAdoptantes(List<Adoptante> adoptantes) {
 
+        // La posición de cada objeto en esta lista coincide con la línea que ve el usuario.
         registrosMostrados = new ArrayList<>(adoptantes);
+        // Borra los resultados anteriores antes de escribir los nuevos.
         lista.setText("");
 
         for (Adoptante adoptante : adoptantes) {
@@ -224,6 +230,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // LISTAR TODOS LOS ADOPTANTES
+    // Quita el filtro activo, limpia la edición y vuelve a mostrar todos los registros.
     private void listar() {
         criterioActivo = null;
         limpiar();
@@ -237,10 +244,12 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // Refrescar al regresar desde otra ventana, sin borrar datos que se estén editando.
+    // Al recuperar el foco repite la última consulta sin borrar los datos que se están editando. Evita refrescos repetidos.
     private void actualizarListado() {
         if (actualizando) {
             return;
         }
+        // Activa una marca para evitar iniciar otro refresco mientras este está en marcha.
         actualizando = true;
         try {
             if (criterioActivo == null) {
@@ -259,11 +268,13 @@ public class VentanaAdoptantes extends JFrame {
             // Sin popup automático: evita un bucle de ventanas al recuperar el foco.
             setTitle("Gestión de adoptantes - Error al actualizar el listado");
         } finally {
+            // Libera la marca incluso cuando ha ocurrido un error, gracias a finally.
             actualizando = false;
         }
     }
 
     // RECOGER LOS DATOS DE LA VENTANA
+    // Lee los campos de la ventana, convierte los números y las fechas, y construye un objeto. El DAO llama después a validar().
     private Adoptante recogerDatos() throws ParseException {
         String fecha = fechaRegistroField.getText().trim();
         if (!fecha.matches("\\d{2}/\\d{2}/\\d{4}")) {
@@ -273,6 +284,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // AÑADIR ADOPTANTE
+    // Recoge los campos, llama a create() y actualiza el listado si se ha guardado correctamente.
     private void anadir() {
 
         try {
@@ -292,6 +304,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // MODIFICAR ADOPTANTE
+    // Recoge los campos y llama a update(). Si tiene éxito vuelve a cargar el listado.
     private void modificar() {
 
         try {
@@ -311,6 +324,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // ELIMINAR ADOPTANTE
+    // Identifica el registro, pide confirmación y llama al DAO para eliminarlo.
     private void eliminar() {
 
         try {
@@ -319,6 +333,7 @@ public class VentanaAdoptantes extends JFrame {
 
             int respuesta = JOptionPane.showConfirmDialog(this, "¿Quieres eliminar a " + adoptante.getNombre() + " " + adoptante.getApellidos() + " (" + adoptante.getDni() + ")?\nSe eliminarán también sus preferencias.", "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
 
+            // Solo realiza el borrado si el usuario ha confirmado la pregunta.
             if (respuesta == JOptionPane.YES_OPTION) {
 
                 adoptanteDao.delete(adoptante.getDni());
@@ -335,6 +350,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // BUSCAR ADOPTANTES
+    // Lee el criterio y el texto, ejecuta la consulta y muestra el resultado en el listado.
     private void buscar() {
         limpiar();
         try {
@@ -358,9 +374,11 @@ public class VentanaAdoptantes extends JFrame {
         }
     }
 
+    // El switch elige el método del DAO según el criterio seleccionado y devuelve sus resultados.
     private List<Adoptante> consultar(String criterio, String valor) {
         List<Adoptante> adoptantes = new ArrayList<>();
 
+        // Ejecuta solo el caso que corresponde al criterio elegido en el desplegable.
         switch (criterio) {
 
             case "DNI":
@@ -396,6 +414,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // SELECCIONAR ADOPTANTE DEL LISTADO
+    // Calcula la línea pulsada, obtiene su DNI y recupera el adoptante actualizado para rellenar los campos.
     private void seleccionarAdoptante(MouseEvent e) {
 
         try {
@@ -408,7 +427,9 @@ public class VentanaAdoptantes extends JFrame {
                 return;
             }
 
+            // Convierte el punto del ratón en una posición dentro del texto.
             int posicion = lista.viewToModel2D(e.getPoint());
+            // Obtiene el número de línea a partir de esa posición; la primera línea es la 0.
             int fila = lista.getLineOfOffset(posicion);
 
             if (fila >= 0 && fila < registrosMostrados.size()) {
@@ -419,6 +440,7 @@ public class VentanaAdoptantes extends JFrame {
 
                 if (adoptante != null) {
 
+                    // Resalta la línea seleccionada para que el usuario vea qué registro está editando.
                     lista.select(lista.getLineStartOffset(fila), lista.getLineEndOffset(fila));
 
                     dniField.setText(adoptante.getDni());
@@ -453,6 +475,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // OBTENER EL ADOPTANTE INDICADO
+    // Busca el DNI introducido en la ventana y comprueba que pertenece a un adoptante existente.
     private Adoptante obtenerAdoptante() {
 
         String dni = dniField.getText().trim().toUpperCase();
@@ -468,6 +491,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // AÑADIR PREFERENCIA
+    // Pide una preferencia, comprueba que no esté vacía ni repetida y la añade mediante el DAO.
     private void anadirPreferencia() {
 
         try {
@@ -476,6 +500,7 @@ public class VentanaAdoptantes extends JFrame {
 
             String preferencia = JOptionPane.showInputDialog(this, "Introduce una preferencia");
 
+            // Si el usuario cancela el cuadro de diálogo, devuelve null y se interrumpe esta operación.
             if (preferencia == null) {
 
                 return;
@@ -506,6 +531,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // ELIMINAR PREFERENCIA
+    // Muestra un desplegable con las preferencias existentes y elimina únicamente la que se elija.
     private void eliminarPreferencia() {
 
         try {
@@ -540,6 +566,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // CONSULTAR SOLICITUDES Y ADOPCIONES
+    // Pide dos fechas y muestra las solicitudes o resoluciones del adoptante dentro del intervalo.
     private void consultarAdopciones() {
 
         try {
@@ -548,12 +575,14 @@ public class VentanaAdoptantes extends JFrame {
 
             String inicio = JOptionPane.showInputDialog(this, "Introduce fecha inicial (dd/MM/yyyy)");
 
+            // Si el usuario cancela el cuadro de diálogo, devuelve null y se interrumpe esta operación.
             if (inicio == null) {
                 return;
             }
 
             String fin = JOptionPane.showInputDialog(this, "Introduce fecha final (dd/MM/yyyy)");
 
+            // Si el usuario cancela el cuadro de diálogo, devuelve null y se interrumpe esta operación.
             if (fin == null) {
                 return;
             }
@@ -576,6 +605,7 @@ public class VentanaAdoptantes extends JFrame {
 
             calendario.setTime(hasta);
             calendario.add(Calendar.DATE, 1);
+            // Resta un milisegundo al inicio del día siguiente para incluir todo el último día.
             calendario.add(Calendar.MILLISECOND, -1);
 
             hasta = calendario.getTime();
@@ -590,6 +620,7 @@ public class VentanaAdoptantes extends JFrame {
                 return;
             }
 
+            // StringBuilder permite ir añadiendo texto con append() sin crear un String nuevo en cada vuelta.
             StringBuilder texto = new StringBuilder();
             texto.append("Adoptante: ").append(adoptante.getNombre()).append(" ").append(adoptante.getApellidos()).append("\n");
             texto.append("DNI: ").append(adoptante.getDni()).append("\n");
@@ -620,10 +651,14 @@ public class VentanaAdoptantes extends JFrame {
                 texto.append("--------------------\n");
             }
 
+            // Crea el cuadro de texto del popup; el JScrollPane permite desplazarse cuando el texto es largo.
             JTextArea area = new JTextArea(texto.toString(), 20, 55);
+            // El usuario puede consultar el texto, pero no editarlo.
             area.setEditable(false);
+            // Ajusta las líneas largas al ancho del cuadro de texto.
             area.setLineWrap(true);
             area.setWrapStyleWord(true);
+            // Sitúa el cursor al principio para que el popup comience mostrando las primeras líneas.
             area.setCaretPosition(0);
             JOptionPane.showMessageDialog(this, new JScrollPane(area), "Solicitudes y adopciones", JOptionPane.INFORMATION_MESSAGE);
 
@@ -634,6 +669,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // LIMPIAR LOS CAMPOS
+    // Vacía los campos de edición, desbloquea el identificador y reinicia las selecciones del formulario cuando corresponde.
     private void limpiar() {
 
         lista.select(0, 0);
@@ -650,6 +686,7 @@ public class VentanaAdoptantes extends JFrame {
     }
 
     // MOSTRAR ERRORES
+    // Traduce algunos errores frecuentes a mensajes sencillos y muestra el resto con su mensaje.
     private void mostrarError(Exception e) {
         String mensaje = e.getMessage();
         if (e instanceof NumberFormatException) {

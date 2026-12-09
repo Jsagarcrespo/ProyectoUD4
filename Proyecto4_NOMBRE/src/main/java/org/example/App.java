@@ -4,10 +4,13 @@ import com.mongodb.MongoException;
 import javax.swing.SwingUtilities;
 import javax.swing.JOptionPane;
 
+// Punto de entrada: arranca la aplicación y abre la ventana principal de Swing.
 public class App {
 
+    // Este método se ejecuta al arrancar. invokeLater hace que Swing cree la interfaz en su hilo de eventos.
     public static void main(String[] args) {
 
+        // Swing tiene un hilo de eventos (EDT) para manejar ventanas y botones.
         SwingUtilities.invokeLater(new Runnable() {
 
             @Override

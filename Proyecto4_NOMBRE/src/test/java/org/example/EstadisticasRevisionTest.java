@@ -13,15 +13,19 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+// Pruebas del cálculo de estadísticas con listas de datos conocidas, sin necesidad de conectar a MongoDB.
 public class EstadisticasRevisionTest {
 
+    // Método auxiliar del test: convierte una fecha de ejemplo a Date usando el formato del proyecto.
     private Date fecha(String texto) throws Exception {
         SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
+        // Desactiva las fechas flexibles: por ejemplo, 31/02 no se convierte en una fecha de marzo.
         formato.setLenient(false);
         return formato.parse(texto);
     }
 
     @Test
+    // Prepara datos de ejemplo y comprueba los contadores, porcentajes y media contra valores calculados a mano.
     void comprobarEstadisticasConDatosConocidos() throws Exception {
         List<Animal> animales = new ArrayList<>();
         animales.add(new Animal(1, "Luna", "Perro", "Mestizo", 2, "Hembra", "", fecha("01/10/2025"), "adoptado"));
@@ -51,6 +55,7 @@ public class EstadisticasRevisionTest {
     }
 
     @Test
+    // Comprueba que un periodo vacío no causa división por cero y que los valores sin datos son null.
     void comprobarPeriodoSinDatos() throws Exception {
         Document datos = Estadisticas.calcularEstadisticas(new ArrayList<Animal>(), new ArrayList<Adoptante>(),
                 new ArrayList<Adopcion>(), fecha("01/10/2025"), fecha("31/10/2025"));
@@ -60,6 +65,7 @@ public class EstadisticasRevisionTest {
     }
 
     @Test
+    // Comprueba que una adopción resuelta en el periodo cuenta aunque la solicitud se haya realizado antes.
     void resolucionDeSolicitudAnteriorAlPeriodo() throws Exception {
         List<Animal> animales = new ArrayList<>();
         animales.add(new Animal(1, "Luna", "Perro", "Mestizo", 2, "Hembra", "", fecha("01/09/2025"), "adoptado"));

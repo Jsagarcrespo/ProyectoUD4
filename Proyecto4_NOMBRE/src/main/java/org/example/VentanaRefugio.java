@@ -12,6 +12,7 @@ import java.text.SimpleDateFormat;
 import java.text.ParseException;
 import java.util.Date;
 
+// Interfaz gráfica para consultar, crear o modificar los datos generales del refugio.
 public class VentanaRefugio extends JFrame {
 
     private JPanel panelPrincipal;
@@ -28,6 +29,7 @@ public class VentanaRefugio extends JFrame {
     private RefugioDao refugioDao;
 
     // CONSTRUCTOR
+    // Constructor: prepara la ventana, configura los campos y conecta cada botón con su método.
     public VentanaRefugio(MongoDatabase db) {
 
         refugioDao = new RefugioDao(db);
@@ -60,6 +62,7 @@ public class VentanaRefugio extends JFrame {
     }
 
     // CARGAR LOS DATOS DEL REFUGIO
+    // Recupera los datos guardados y los coloca en los campos del formulario.
     private void cargarDatos() {
 
         try {
@@ -91,6 +94,7 @@ public class VentanaRefugio extends JFrame {
     }
 
     // GUARDAR O MODIFICAR LOS DATOS DEL REFUGIO
+    // Lee los campos y decide si tiene que crear el refugio por primera vez o actualizar el existente.
     private void guardar() {
         try {
             String fecha = fechaAperturaField.getText().trim();
@@ -98,6 +102,7 @@ public class VentanaRefugio extends JFrame {
                 throw new IllegalArgumentException("Introduce la fecha de apertura en formato dd/MM/yyyy");
             }
             SimpleDateFormat formato = new SimpleDateFormat("dd/MM/yyyy");
+            // Desactiva las fechas flexibles: por ejemplo, 31/02 no se convierte en una fecha de marzo.
             formato.setLenient(false);
             Date fechaApertura = formato.parse(fecha);
             Refugio refugio = new Refugio(nombreField.getText().trim(), razonSocialField.getText().trim(),
